@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
-import { X, Download, Upload } from "lucide-react";
+import { X, Download, LogOut, Upload } from "lucide-react";
 import {
   getUserName,
   setUserName,
@@ -12,6 +12,7 @@ import {
   importProgress,
   resetAllProgress,
 } from "@/lib/storage";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ interface SettingsModalProps {
 }
 
 export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
+  const { signOut } = useAuth();
   const [name, setName] = useState("");
   const [tagline, setTagline] = useState("");
 
@@ -78,6 +80,11 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
       resetAllProgress();
       window.location.reload();
     }
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    onClose();
   };
 
   if (!isOpen) return null;
@@ -153,6 +160,16 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               className="w-full bg-red-600/10 hover:bg-red-600/20 border border-red-600/30 hover:border-red-600 rounded py-2 px-3 text-red-400 transition-colors text-sm font-medium"
             >
               Reset All Progress
+            </button>
+          </div>
+
+          <div className="border-t border-[#2A2A2A] pt-4">
+            <button
+              onClick={handleSignOut}
+              className="w-full flex items-center justify-center gap-2 rounded border border-red-500/25 bg-red-500/10 px-3 py-2 text-sm font-medium text-red-300 transition-colors hover:border-red-500/50 hover:bg-red-500/15"
+            >
+              <LogOut size={18} />
+              Sign Out
             </button>
           </div>
         </div>

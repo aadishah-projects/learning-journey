@@ -1,22 +1,192 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Sidebar from "./Sidebar";
 import Toast from "./Toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function ClientLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const auth = useAuth();
+
+  if (auth.loading) {
+    return <FullScreenSpinner />;
+  }
+
+  if (!auth.user) {
+    return (
+      <>
+        <LoginScreen />
+        <Toast />
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#0D0D0D] text-[#F0F0F0]">
+      <OfflineBanner />
       <Sidebar />
       <div className="app-main">
         <main className="app-content flex-1 px-4 pb-28 pt-20 sm:px-6 lg:px-8 lg:pb-10 lg:pt-8">
           {children}
         </main>
       </div>
+      <MigrationPrompt />
       <Toast />
+    </div>
+  );
+}
+
+function FullScreenSpinner() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#0D0D0D] text-white">
+      <div className="h-12 w-12 animate-spin rounded-full border-2 border-[#2A2A2A] border-t-[#7C6FFF]" />
+    </div>
+  );
+}
+
+function LoginScreen() {
+  const { authReady, signIn } = useAuth();
+  const [signingIn, setSigningIn] = useState(false);
+
+  const handleSignIn = async () => {
+    setSigningIn(true);
+    try {
+      await signIn();
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#0D0D0D] px-4 text-white">
+      <div className="w-full max-w-md rounded-2xl border border-[#2A2A2A] bg-[#141414] p-8 text-center shadow-2xl shadow-black/30">
+        <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-xl border border-[#7C6FFF]/40 bg-[#7C6FFF]/15 font-mono text-xl font-black text-[#B8B1FF] shadow-lg shadow-[#7C6FFF]/15">
+          LJ
+        </div>
+        <h1 className="font-mono text-3xl font-black text-white">
+          Learning Journey
+        </h1>
+        <p className="mt-3 text-sm leading-6 text-[#A7A7A7]">
+          Sign in to sync your videos, subjects, notes, badges, and settings
+          across devices.
+        </p>
+
+        {!authReady && (
+          <div className="mt-6 rounded-xl border border-[#F5C775]/25 bg-[#F5C775]/10 p-3 text-left text-sm leading-6 text-[#F9E5B7]">
+            Firebase env vars are not configured yet. Add the values from
+            `.env.example` to `.env.local` before signing in.
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={handleSignIn}
+          disabled={!authReady || signingIn}
+          className="mt-7 inline-flex w-full items-center justify-center gap-3 rounded-lg bg-[#7C6FFF] px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-[#7C6FFF]/20 transition hover:bg-[#6B5EF4] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <GoogleGlyph />
+          {signingIn ? "Opening Google..." : "Continue with Google"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function GoogleGlyph() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="h-5 w-5 fill-white"
+    >
+      <path d="M21.8 12.2c0-.7-.1-1.3-.2-1.9H12v3.6h5.5c-.2 1.2-.9 2.2-1.9 2.9v2.4h3.1c1.8-1.7 3.1-4.1 3.1-7z" />
+      <path d="M12 22c2.6 0 4.8-.9 6.4-2.3l-3.1-2.4c-.9.6-2 .9-3.3.9-2.5 0-4.6-1.7-5.4-4H3.4v2.5C5 19.8 8.2 22 12 22z" />
+      <path d="M6.6 14.2c-.2-.6-.3-1.2-.3-1.9s.1-1.3.3-1.9V7.9H3.4c-.7 1.3-1 2.7-1 4.3s.4 3 1 4.3l3.2-2.3z" />
+      <path d="M12 6.1c1.4 0 2.7.5 3.7 1.4l2.8-2.8C16.8 3 14.6 2 12 2 8.2 2 5 4.2 3.4 7.9l3.2 2.5c.8-2.6 2.9-4.3 5.4-4.3z" />
+    </svg>
+  );
+}
+
+function OfflineBanner() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const show = () => setVisible(true);
+    const hide = () => setVisible(false);
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      show();
+    }
+
+    window.addEventListener("learning-storage-offline", show);
+    window.addEventListener("offline", show);
+    window.addEventListener("online", hide);
+
+    return () => {
+      window.removeEventListener("learning-storage-offline", show);
+      window.removeEventListener("offline", show);
+      window.removeEventListener("online", hide);
+    };
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <div className="fixed left-0 right-0 top-0 z-50 border-b border-[#F5C775]/25 bg-[#1A1A1A] px-4 py-2 text-center text-sm text-[#F9E5B7] shadow-xl shadow-black/30">
+      You&apos;re offline - progress saved locally and will sync when
+      reconnected.
+    </div>
+  );
+}
+
+function MigrationPrompt() {
+  const { migrationPromptOpen, migrateLocalProgress, dismissMigrationPrompt } =
+    useAuth();
+  const [migrating, setMigrating] = useState(false);
+
+  if (!migrationPromptOpen) return null;
+
+  const handleMigrate = async () => {
+    setMigrating(true);
+    try {
+      await migrateLocalProgress();
+    } finally {
+      setMigrating(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-md rounded-2xl border border-[#2A2A2A] bg-[#141414] p-6 shadow-2xl shadow-black/40">
+        <h2 className="font-mono text-xl font-black text-white">
+          We found local progress
+        </h2>
+        <p className="mt-3 text-sm leading-6 text-[#A7A7A7]">
+          Migrate it to your Google account so your tracker can sync through
+          Firestore.
+        </p>
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={dismissMigrationPrompt}
+            className="rounded-lg border border-[#2A2A2A] bg-[#1A1A1A] px-4 py-2 text-sm font-semibold text-white transition hover:border-white/20"
+          >
+            Not now
+          </button>
+          <button
+            type="button"
+            onClick={handleMigrate}
+            disabled={migrating}
+            className="rounded-lg bg-[#7C6FFF] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#6B5EF4] disabled:opacity-60"
+          >
+            {migrating ? "Migrating..." : "Yes, migrate"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

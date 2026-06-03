@@ -1,3 +1,11 @@
+import {
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+} from "firebase/firestore";
+import { db } from "./firebase";
+
 export interface StreakData {
   current: number;
   lastActive: string;
@@ -19,7 +27,20 @@ export interface SubjectProgress {
   }[];
 }
 
-// localStorage keys
+export interface ImportedPlaylistVideo {
+  videoId: string;
+  title: string;
+  duration: string;
+  durationSeconds: number;
+}
+
+export interface ImportedPlaylist {
+  playlistId: string;
+  playlistTitle: string;
+  videos: ImportedPlaylistVideo[];
+  addedAt: number;
+}
+
 const KEYS = {
   DL_PROGRESS: "dl_progress",
   STREAK_DATA: "streak_data",
@@ -34,12 +55,196 @@ const KEYS = {
   PLAYBACK_SPEED: "playback_speed",
 };
 
-// Deep Learning Progress
+const MIRRORED_PREFIXES = [
+  "subject_",
+  "imported_playlists_",
+  "playlist_progress_",
+];
+
+let activeUid: string | null = null;
+let suppressCloudWrites = false;
+
+export function setStorageUser(uid: string | null): void {
+  activeUid = uid;
+}
+
+export async function hydrateUserCache(uid: string): Promise<{
+  hasRemoteData: boolean;
+  hasLocalData: boolean;
+}> {
+  setStorageUser(uid);
+  const hasLocalData = collectAppLocalStorage().length > 0;
+
+  if (!db) {
+    return { hasRemoteData: false, hasLocalData };
+  }
+
+  try {
+    const snapshot = await getDoc(doc(db, "users", uid, "app", "state"));
+    const remoteKeys = snapshot.exists()
+      ? (snapshot.data().keys as Record<string, string | null> | undefined)
+      : undefined;
+    const hasRemoteData = Boolean(remoteKeys && Object.keys(remoteKeys).length);
+
+    if (remoteKeys && hasRemoteData) {
+      suppressCloudWrites = true;
+      Object.entries(remoteKeys).forEach(([key, value]) => {
+        if (value === null) {
+          localStorage.removeItem(key);
+        } else {
+          localStorage.setItem(key, value);
+        }
+      });
+      suppressCloudWrites = false;
+    }
+
+    return { hasRemoteData, hasLocalData };
+  } catch {
+    emitOfflineStatus();
+    return { hasRemoteData: false, hasLocalData };
+  } finally {
+    suppressCloudWrites = false;
+  }
+}
+
+export async function migrateLocalProgressToFirestore(uid: string): Promise<void> {
+  setStorageUser(uid);
+  if (!db) return;
+
+  const keys = Object.fromEntries(collectAppLocalStorage());
+  await setDoc(
+    doc(db, "users", uid, "app", "state"),
+    {
+      keys,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
+}
+
+function collectAppLocalStorage(): [string, string][] {
+  if (typeof window === "undefined") return [];
+
+  const tracked = new Set<string>(Object.values(KEYS));
+  const entries: [string, string][] = [];
+
+  for (let index = 0; index < localStorage.length; index += 1) {
+    const key = localStorage.key(index);
+    if (!key) continue;
+
+    const mirrored =
+      tracked.has(key) || MIRRORED_PREFIXES.some((prefix) => key.startsWith(prefix));
+    if (mirrored) {
+      const value = localStorage.getItem(key);
+      if (value !== null) entries.push([key, value]);
+    }
+  }
+
+  return entries;
+}
+
+function writeLocalStorage(key: string, value: string): void {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(key, value);
+  syncKeyToFirestore(key, value);
+}
+
+function removeLocalStorage(key: string): void {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(key);
+  syncKeyToFirestore(key, null);
+}
+
+function syncKeyToFirestore(key: string, value: string | null): void {
+  if (!activeUid || !db || suppressCloudWrites) return;
+
+  setDoc(
+    doc(db, "users", activeUid, "app", "state"),
+    {
+      keys: {
+        [key]: value,
+      },
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  ).catch(() => emitOfflineStatus());
+}
+
+function syncSubjectToFirestore(subjectId: string, progress: SubjectProgress): void {
+  if (!activeUid || !db || suppressCloudWrites) return;
+
+  setDoc(
+    doc(db, "users", activeUid, "subjects", subjectId),
+    {
+      topics: progress.units,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  ).catch(() => emitOfflineStatus());
+}
+
+function syncSubjectNotesToFirestore(subjectId: string, notes: string): void {
+  if (!activeUid || !db || suppressCloudWrites) return;
+
+  setDoc(
+    doc(db, "users", activeUid, "subjects", subjectId),
+    {
+      notes,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  ).catch(() => emitOfflineStatus());
+}
+
+function syncPlaylistToFirestore(scopeId: string, playlist: ImportedPlaylist): void {
+  if (!activeUid || !db || suppressCloudWrites) return;
+
+  setDoc(
+    doc(db, "users", activeUid, "playlists", playlist.playlistId),
+    {
+      ...playlist,
+      scopeId,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  ).catch(() => emitOfflineStatus());
+}
+
+function syncPlaylistCompletionToFirestore(
+  playlistId: string,
+  completed: string[]
+): void {
+  if (!activeUid || !db || suppressCloudWrites) return;
+
+  setDoc(
+    doc(db, "users", activeUid, "progress", `playlists_${playlistId}`),
+    {
+      playlistId,
+      completed,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  ).catch(() => emitOfflineStatus());
+}
+
+function emitOfflineStatus(): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("learning-storage-offline"));
+}
+
+function parseJson<T>(value: string | null, fallback: T): T {
+  if (!value) return fallback;
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 export function getDLProgress(): boolean[][] {
   if (typeof window === "undefined") return [];
   const stored = localStorage.getItem(KEYS.DL_PROGRESS);
   if (!stored) {
-    // Initialize 7 days with empty arrays
     const initial = [
       new Array(7).fill(false),
       new Array(10).fill(false),
@@ -49,15 +254,14 @@ export function getDLProgress(): boolean[][] {
       new Array(13).fill(false),
       new Array(20).fill(false),
     ];
-    localStorage.setItem(KEYS.DL_PROGRESS, JSON.stringify(initial));
+    writeLocalStorage(KEYS.DL_PROGRESS, JSON.stringify(initial));
     return initial;
   }
-  return JSON.parse(stored);
+  return parseJson<boolean[][]>(stored, []);
 }
 
 export function setDLProgress(progress: boolean[][]): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(KEYS.DL_PROGRESS, JSON.stringify(progress));
+  writeLocalStorage(KEYS.DL_PROGRESS, JSON.stringify(progress));
 }
 
 export function toggleVideo(day: number, videoIndex: number): void {
@@ -66,25 +270,19 @@ export function toggleVideo(day: number, videoIndex: number): void {
   setDLProgress(progress);
 }
 
-// Subject Progress
 export function getSubjectProgress(subjectId: string): SubjectProgress {
-  if (typeof window === "undefined")
-    return { units: [] };
+  if (typeof window === "undefined") return { units: [] };
   const key = `subject_${subjectId}_progress`;
-  const stored = localStorage.getItem(key);
-  if (!stored) {
-    return { units: [] };
-  }
-  return JSON.parse(stored);
+  return parseJson<SubjectProgress>(localStorage.getItem(key), { units: [] });
 }
 
 export function setSubjectProgress(
   subjectId: string,
   progress: SubjectProgress
 ): void {
-  if (typeof window === "undefined") return;
   const key = `subject_${subjectId}_progress`;
-  localStorage.setItem(key, JSON.stringify(progress));
+  writeLocalStorage(key, JSON.stringify(progress));
+  syncSubjectToFirestore(subjectId, progress);
 }
 
 export function getSubjectSyllabusVersion(subjectId: string): string {
@@ -97,9 +295,8 @@ export function setSubjectSyllabusVersion(
   subjectId: string,
   version: string
 ): void {
-  if (typeof window === "undefined") return;
   const key = `subject_${subjectId}_syllabus_version`;
-  localStorage.setItem(key, version);
+  writeLocalStorage(key, version);
 }
 
 export function toggleSubjectTopic(
@@ -115,7 +312,6 @@ export function toggleSubjectTopic(
   }
 }
 
-// Subject Notes
 export function getSubjectNotes(subjectId: string): string {
   if (typeof window === "undefined") return "";
   const key = `subject_${subjectId}_notes`;
@@ -123,12 +319,43 @@ export function getSubjectNotes(subjectId: string): string {
 }
 
 export function setSubjectNotes(subjectId: string, notes: string): void {
-  if (typeof window === "undefined") return;
   const key = `subject_${subjectId}_notes`;
-  localStorage.setItem(key, notes);
+  writeLocalStorage(key, notes);
+  syncSubjectNotesToFirestore(subjectId, notes);
 }
 
-// Streak
+export function getImportedPlaylists(scopeId: string): ImportedPlaylist[] {
+  if (typeof window === "undefined") return [];
+  return parseJson<ImportedPlaylist[]>(
+    localStorage.getItem(`imported_playlists_${scopeId}`),
+    []
+  );
+}
+
+export function setImportedPlaylists(
+  scopeId: string,
+  playlists: ImportedPlaylist[]
+): void {
+  writeLocalStorage(`imported_playlists_${scopeId}`, JSON.stringify(playlists));
+  playlists.forEach((playlist) => syncPlaylistToFirestore(scopeId, playlist));
+}
+
+export function getPlaylistCompleted(playlistId: string): string[] {
+  if (typeof window === "undefined") return [];
+  return parseJson<string[]>(
+    localStorage.getItem(`playlist_progress_${playlistId}`),
+    []
+  );
+}
+
+export function setPlaylistCompleted(
+  playlistId: string,
+  completed: string[]
+): void {
+  writeLocalStorage(`playlist_progress_${playlistId}`, JSON.stringify(completed));
+  syncPlaylistCompletionToFirestore(playlistId, completed);
+}
+
 export function getStreakData(): StreakData {
   if (typeof window === "undefined") {
     return { current: 0, lastActive: "", longest: 0 };
@@ -137,25 +364,25 @@ export function getStreakData(): StreakData {
   if (!stored) {
     const today = new Date().toISOString().split("T")[0];
     const initial: StreakData = { current: 0, lastActive: today, longest: 0 };
-    localStorage.setItem(KEYS.STREAK_DATA, JSON.stringify(initial));
+    writeLocalStorage(KEYS.STREAK_DATA, JSON.stringify(initial));
     return initial;
   }
-  return JSON.parse(stored);
+  return parseJson<StreakData>(stored, {
+    current: 0,
+    lastActive: "",
+    longest: 0,
+  });
 }
 
 export function setStreakData(data: StreakData): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(KEYS.STREAK_DATA, JSON.stringify(data));
+  writeLocalStorage(KEYS.STREAK_DATA, JSON.stringify(data));
 }
 
 export function updateStreak(): void {
   const streak = getStreakData();
   const today = new Date().toISOString().split("T")[0];
 
-  if (streak.lastActive === today) {
-    // Already counted today
-    return;
-  }
+  if (streak.lastActive === today) return;
 
   const lastDate = new Date(streak.lastActive);
   const todayDate = new Date(today);
@@ -164,13 +391,11 @@ export function updateStreak(): void {
   );
 
   if (diffDays === 1) {
-    // Consecutive day
     streak.current += 1;
     if (streak.current > streak.longest) {
       streak.longest = streak.current;
     }
   } else if (diffDays > 1) {
-    // Streak broken
     streak.current = 1;
   }
 
@@ -178,16 +403,13 @@ export function updateStreak(): void {
   setStreakData(streak);
 }
 
-// Badges
 export function getBadgesEarned(): string[] {
   if (typeof window === "undefined") return [];
-  const stored = localStorage.getItem(KEYS.BADGES_EARNED);
-  return stored ? JSON.parse(stored) : [];
+  return parseJson<string[]>(localStorage.getItem(KEYS.BADGES_EARNED), []);
 }
 
 export function setBadgesEarned(badges: string[]): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(KEYS.BADGES_EARNED, JSON.stringify(badges));
+  writeLocalStorage(KEYS.BADGES_EARNED, JSON.stringify(badges));
 }
 
 export function earnBadge(badgeId: string): boolean {
@@ -200,33 +422,27 @@ export function earnBadge(badgeId: string): boolean {
   return false;
 }
 
-// Activity Log
 export function getActivityLog(): ActivityLog[] {
   if (typeof window === "undefined") return [];
-  const stored = localStorage.getItem(KEYS.ACTIVITY_LOG);
-  return stored ? JSON.parse(stored) : [];
+  return parseJson<ActivityLog[]>(localStorage.getItem(KEYS.ACTIVITY_LOG), []);
 }
 
 export function addActivityLog(activity: ActivityLog): void {
-  if (typeof window === "undefined") return;
   const log = getActivityLog();
   log.unshift(activity);
-  // Keep only last 50
   if (log.length > 50) {
     log.pop();
   }
-  localStorage.setItem(KEYS.ACTIVITY_LOG, JSON.stringify(log));
+  writeLocalStorage(KEYS.ACTIVITY_LOG, JSON.stringify(log));
 }
 
-// User Settings
 export function getUserName(): string {
   if (typeof window === "undefined") return "Aditya Kumar Shah";
   return localStorage.getItem(KEYS.USER_NAME) || "Aditya Kumar Shah";
 }
 
 export function setUserName(name: string): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(KEYS.USER_NAME, name);
+  writeLocalStorage(KEYS.USER_NAME, name);
 }
 
 export function getUserTagline(): string {
@@ -238,8 +454,7 @@ export function getUserTagline(): string {
 }
 
 export function setUserTagline(tagline: string): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(KEYS.USER_TAGLINE, tagline);
+  writeLocalStorage(KEYS.USER_TAGLINE, tagline);
 }
 
 export function getPlaybackSpeed(): number {
@@ -248,37 +463,27 @@ export function getPlaybackSpeed(): number {
 }
 
 export function setPlaybackSpeed(speed: number): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(KEYS.PLAYBACK_SPEED, speed.toString());
+  writeLocalStorage(KEYS.PLAYBACK_SPEED, speed.toString());
 }
 
-// Export/Import
 export function exportProgress(): string {
   if (typeof window === "undefined") return "{}";
-  const data = {
-    dlProgress: localStorage.getItem(KEYS.DL_PROGRESS),
-    streakData: localStorage.getItem(KEYS.STREAK_DATA),
-    badgesEarned: localStorage.getItem(KEYS.BADGES_EARNED),
-    activityLog: localStorage.getItem(KEYS.ACTIVITY_LOG),
-    userName: localStorage.getItem(KEYS.USER_NAME),
-    userTagline: localStorage.getItem(KEYS.USER_TAGLINE),
-  };
+  const data = Object.fromEntries(collectAppLocalStorage());
   return JSON.stringify(data, null, 2);
 }
 
 export function importProgress(jsonString: string): boolean {
   try {
-    const data = JSON.parse(jsonString);
+    const data = JSON.parse(jsonString) as Record<string, unknown>;
     if (typeof window === "undefined") return false;
 
-    if (data.dlProgress) localStorage.setItem(KEYS.DL_PROGRESS, data.dlProgress);
-    if (data.streakData) localStorage.setItem(KEYS.STREAK_DATA, data.streakData);
-    if (data.badgesEarned)
-      localStorage.setItem(KEYS.BADGES_EARNED, data.badgesEarned);
-    if (data.activityLog) localStorage.setItem(KEYS.ACTIVITY_LOG, data.activityLog);
-    if (data.userName) localStorage.setItem(KEYS.USER_NAME, data.userName);
-    if (data.userTagline)
-      localStorage.setItem(KEYS.USER_TAGLINE, data.userTagline);
+    Object.entries(data).forEach(([key, value]) => {
+      if (typeof value === "string") {
+        writeLocalStorage(key, value);
+      } else {
+        writeLocalStorage(key, JSON.stringify(value));
+      }
+    });
 
     return true;
   } catch {
@@ -288,14 +493,21 @@ export function importProgress(jsonString: string): boolean {
 
 export function resetAllProgress(): void {
   if (typeof window === "undefined") return;
-  Object.values(KEYS).forEach((key) => {
-    localStorage.removeItem(key);
-  });
-  // Clear subject data
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (key && (key.startsWith("subject_"))) {
-      localStorage.removeItem(key);
+
+  Object.values(KEYS).forEach((key) => removeLocalStorage(key));
+
+  const keysToRemove: string[] = [];
+  for (let index = 0; index < localStorage.length; index += 1) {
+    const key = localStorage.key(index);
+    if (
+      key &&
+      (key.startsWith("subject_") ||
+        key.startsWith("imported_playlists_") ||
+        key.startsWith("playlist_progress_"))
+    ) {
+      keysToRemove.push(key);
     }
   }
+
+  keysToRemove.forEach((key) => removeLocalStorage(key));
 }

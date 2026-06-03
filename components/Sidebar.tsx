@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { getStreakData, getUserName } from "@/lib/storage";
 import { calculateTotalProgress } from "@/lib/progress";
+import { useAuth } from "@/contexts/AuthContext";
 import SettingsModal from "./SettingsModal";
 
 const navItems = [
@@ -27,6 +28,7 @@ const navItems = [
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [userName, setUserName] = useState("Aditya Kumar Shah");
   const [streakCount, setStreakCount] = useState(0);
@@ -34,10 +36,10 @@ export default function Sidebar() {
   const [showSettings, setShowSettings] = useState(false);
 
   useEffect(() => {
-    setUserName(getUserName());
+    setUserName(user?.displayName || getUserName());
     setStreakCount(getStreakData().current);
     setOverallProgress(calculateTotalProgress().overallPercentage);
-  }, [pathname, showSettings]);
+  }, [pathname, showSettings, user?.displayName]);
 
   const initials = userName
     .split(" ")
@@ -70,9 +72,18 @@ export default function Sidebar() {
       >
         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[#7C6FFF]/40 bg-[radial-gradient(circle_at_30%_20%,#7C6FFF,#141414_70%)] font-mono text-xl font-black text-white shadow-lg shadow-[#7C6FFF]/15">
-              {initials || "AS"}
-            </div>
+            {user?.photoURL ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={user.photoURL}
+                alt={userName}
+                className="h-9 w-9 shrink-0 rounded-full border border-[#7C6FFF]/40 object-cover shadow-lg shadow-[#7C6FFF]/15"
+              />
+            ) : (
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#7C6FFF]/40 bg-[radial-gradient(circle_at_30%_20%,#7C6FFF,#141414_70%)] font-mono text-sm font-black text-white shadow-lg shadow-[#7C6FFF]/15">
+                {initials || "AS"}
+              </div>
+            )}
             <div className="min-w-0">
               <p className="truncate font-mono text-sm font-bold text-white">
                 {userName}

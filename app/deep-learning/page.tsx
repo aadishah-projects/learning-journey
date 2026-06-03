@@ -13,6 +13,8 @@ import {
   Video,
 } from "lucide-react";
 import ProgressBar from "@/components/ProgressBar";
+import ImportedPlaylists from "@/components/ImportedPlaylists";
+import VideoPlayerModal, { type PlayerVideo } from "@/components/VideoPlayerModal";
 import {
   calculateDLProgress,
   checkAndAwardBadges,
@@ -50,6 +52,9 @@ export default function DeepLearningPage() {
   const [hoursWatched, setHoursWatched] = useState(0);
   const [remainingHours, setRemainingHours] = useState(0);
   const [completedDays, setCompletedDays] = useState(0);
+  const [playerVideo, setPlayerVideo] = useState<
+    (PlayerVideo & { dayIndex: number; videoIndex: number }) | null
+  >(null);
 
   const dayVideos = useMemo(() => {
     return deepLearningVideos.reduce<Record<number, typeof deepLearningVideos>>(
@@ -108,6 +113,14 @@ export default function DeepLearningPage() {
   const handleSpeedChange = (nextSpeed: number) => {
     setSpeed(nextSpeed);
     setPlaybackSpeed(nextSpeed);
+  };
+
+  const markPlayerVideoComplete = () => {
+    if (!playerVideo || playerVideo.completed) return;
+    toggleVideoHandler(playerVideo.dayIndex, playerVideo.videoIndex);
+    setPlayerVideo((current) =>
+      current ? { ...current, completed: true } : current
+    );
   };
 
   if (progress.length === 0) {
@@ -211,6 +224,8 @@ export default function DeepLearningPage() {
         </div>
       </section>
 
+      <ImportedPlaylists scopeId="deep-learning" accentColor="#7C6FFF" />
+
       <section className="space-y-4">
         {[1, 2, 3, 4, 5, 6, 7].map((day) => {
           const videos = dayVideos[day] || [];
@@ -289,7 +304,7 @@ export default function DeepLearningPage() {
                     {videos.map((video, index) => {
                       const done = dayProgress[index] || false;
                       return (
-                        <label
+                        <div
                           key={video.id}
                           className={`group flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${
                             done
@@ -303,7 +318,10 @@ export default function DeepLearningPage() {
                             onChange={() => toggleVideoHandler(day - 1, index)}
                             className="sr-only"
                           />
-                          <span
+                          <button
+                            type="button"
+                            onClick={() => toggleVideoHandler(day - 1, index)}
+                            aria-label={done ? "Mark video incomplete" : "Mark video complete"}
                             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition ${
                               done
                                 ? "border-[#3EE0A0]/50 bg-[#3EE0A0]/15 text-[#3EE0A0]"
@@ -311,22 +329,35 @@ export default function DeepLearningPage() {
                             }`}
                           >
                             {done ? <CheckCircle2 size={18} /> : <PlayCircle size={17} />}
-                          </span>
+                          </button>
                           <span className="min-w-0 flex-1">
-                            <span
-                              className={`block text-sm font-medium leading-6 ${
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPlayerVideo({
+                                  title: video.title,
+                                  duration: `${video.duration}m`,
+                                  completed: done,
+                                  dayIndex: day - 1,
+                                  videoIndex: index,
+                                  youtubeUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(
+                                    `${video.title} CampusX 100 Days of Deep Learning`
+                                  )}`,
+                                })
+                              }
+                              className={`block w-full text-left text-sm font-medium leading-6 transition hover:text-white ${
                                 done
                                   ? "text-[#8A8A8A] line-through"
                                   : "text-[#F0F0F0]"
                               }`}
                             >
                               {video.title}
-                            </span>
+                            </button>
                           </span>
                           <span className="shrink-0 rounded-full border border-white/10 px-2 py-1 font-mono text-xs text-[#A7A7A7]">
                             {video.duration}m
                           </span>
-                        </label>
+                        </div>
                       );
                     })}
                   </div>
@@ -352,6 +383,12 @@ export default function DeepLearningPage() {
           );
         })}
       </section>
+
+      <VideoPlayerModal
+        video={playerVideo}
+        onClose={() => setPlayerVideo(null)}
+        onMarkComplete={markPlayerVideoComplete}
+      />
     </div>
   );
 }
