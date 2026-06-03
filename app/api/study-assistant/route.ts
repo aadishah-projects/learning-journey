@@ -3,6 +3,16 @@ type ChatMessage = {
   content: string;
 };
 
+type GeminiStreamChunk = {
+  candidates?: {
+    content?: {
+      parts?: { text?: string }[];
+    };
+  }[];
+};
+
+const GEMINI_MODEL = "gemini-2.5-flash";
+
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as {
@@ -28,32 +38,40 @@ export async function POST(request: Request) {
       return Response.json({ error: "No valid messages supplied." }, { status: 400 });
     }
 
-    const apiKey = process.env.ANTHROPIC_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return Response.json(
-        { error: "ANTHROPIC_API_KEY is not configured." },
+        { error: "GEMINI_API_KEY is not configured." },
         { status: 500 }
       );
     }
 
     const topicList = body.topics.map((topic) => String(topic)).join(", ");
-    const system = `You are a focused study assistant for a Bachelor's engineering student in Nepal preparing for university exams. The student is studying ${body.subjectName}. Their syllabus covers these topics: ${topicList}. Answer questions clearly and concisely - prefer bullet points for lists, use simple language, and relate concepts to exam relevance when possible. Do not go off-topic.`;
+    const systemInstruction = `You are a focused study assistant for a Bachelor's engineering student in Nepal preparing for university exams. The student is studying ${body.subjectName}. Their syllabus covers these topics: ${topicList}. Answer questions clearly and concisely - prefer bullet points for lists, use simple language, and relate concepts to exam relevance when possible. Do not go off-topic.`;
 
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 1000,
-        stream: true,
-        system,
-        messages,
-      }),
-    });
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:streamGenerateContent?alt=sse`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: systemInstruction }],
+          },
+          contents: messages.map((message) => ({
+            role: message.role === "assistant" ? "model" : "user",
+            parts: [{ text: message.content }],
+          })),
+          generationConfig: {
+            maxOutputTokens: 1000,
+            temperature: 0.35,
+          },
+        }),
+      }
+    );
 
     if (!response.ok || !response.body) {
       return Response.json(
@@ -115,16 +133,14 @@ function toTextStream(body: ReadableStream<Uint8Array>) {
             if (raw === "[DONE]") return;
 
             try {
-              const parsed = JSON.parse(raw) as {
-                type?: string;
-                delta?: { type?: string; text?: string };
-              };
-              if (
-                parsed.type === "content_block_delta" &&
-                parsed.delta?.type === "text_delta" &&
-                parsed.delta.text
-              ) {
-                controller.enqueue(encoder.encode(parsed.delta.text));
+              const parsed = JSON.parse(raw) as GeminiStreamChunk;
+              const text =
+                parsed.candidates?.[0]?.content?.parts
+                  ?.map((part) => part.text || "")
+                  .join("") || "";
+
+              if (text) {
+                controller.enqueue(encoder.encode(text));
               }
             } catch {
               // Ignore non-JSON SSE housekeeping frames.
