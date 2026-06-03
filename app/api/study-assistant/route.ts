@@ -123,33 +123,44 @@ function toTextStream(body: ReadableStream<Uint8Array>) {
         if (done) break;
 
         buffer += decoder.decode(value, { stream: true });
+        buffer = buffer.replace(/\r\n/g, "\n");
         const events = buffer.split("\n\n");
         buffer = events.pop() || "";
 
-        events.forEach((event) => {
-          event.split("\n").forEach((line) => {
-            if (!line.startsWith("data: ")) return;
-            const raw = line.slice(6);
-            if (raw === "[DONE]") return;
+        events.forEach((event) => enqueueGeminiEvent(event, controller, encoder));
+      }
 
-            try {
-              const parsed = JSON.parse(raw) as GeminiStreamChunk;
-              const text =
-                parsed.candidates?.[0]?.content?.parts
-                  ?.map((part) => part.text || "")
-                  .join("") || "";
-
-              if (text) {
-                controller.enqueue(encoder.encode(text));
-              }
-            } catch {
-              // Ignore non-JSON SSE housekeeping frames.
-            }
-          });
-        });
+      if (buffer.trim()) {
+        enqueueGeminiEvent(buffer, controller, encoder);
       }
 
       controller.close();
     },
+  });
+}
+
+function enqueueGeminiEvent(
+  event: string,
+  controller: ReadableStreamDefaultController<Uint8Array>,
+  encoder: TextEncoder
+) {
+  event.split("\n").forEach((line) => {
+    if (!line.startsWith("data: ")) return;
+    const raw = line.slice(6);
+    if (raw === "[DONE]") return;
+
+    try {
+      const parsed = JSON.parse(raw) as GeminiStreamChunk;
+      const text =
+        parsed.candidates?.[0]?.content?.parts
+          ?.map((part) => part.text || "")
+          .join("") || "";
+
+      if (text) {
+        controller.enqueue(encoder.encode(text));
+      }
+    } catch {
+      // Ignore non-JSON SSE housekeeping frames.
+    }
   });
 }
