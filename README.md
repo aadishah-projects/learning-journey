@@ -1,36 +1,139 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Learning Journey Website
+
+A personal learning progress tracker for your **Deep Learning** (100 Days of Deep Learning from CampusX) and **Academic Subjects** (Engineering Economics, AI, Software Engineering, Simulation & Modelling, Algorithms).
+
+## Features
+
+### 📊 Dashboard
+- Overall progress tracking (Deep Learning + Subjects combined)
+- Weekly learning plan visualization
+- Subject cards with progress bars
+- Recent activity feed
+- Statistics: videos watched, hours studied, days completed, streaks
+
+### 🎬 Deep Learning Tracker
+- All 84 videos from the CampusX course organized by 7 days
+- Collapsible day cards with video lists
+- Mark videos complete with satisfying animations
+- Track hours watched with playback speed adjustment (1x, 1.25x, 1.5x)
+- Study tips for each day
+- Real-time progress updates
+
+### 📚 Academic Subjects
+- 5 subjects with customizable topic lists
+- Unit-based organization with progress bars
+- Checkbox system for tracking topics
+- Study notes per subject
+- Edit topics in JSON format
+- Subject-specific progress stats
+
+### 🎯 Gamification
+- XP-style progress bars
+- Streak counter (consecutive days of learning)
+- 14 badges to unlock
+- Toast notifications on completions
+- Activity log of recent accomplishments
+
+### 💾 Data Management
+- All progress stored in browser (localStorage)
+- No account needed, no login required
+- Export/Import feature for backups
+- Automatic progress saving
+- Works offline after first load
+
+## Tech Stack
+
+- **Framework**: Next.js 14+ with App Router
+- **Styling**: Tailwind CSS
+- **Icons**: Lucide React
+- **Storage**: Browser localStorage (100% client-side)
+- **Deployment**: Static export (no server needed)
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+- Node.js 18+
+- npm or yarn
+
+### Installation
 
 ```bash
+cd learning-journey-website
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Building for Production
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+# Output in 'out/' directory
+```
 
-## Learn More
+## Deployment
 
-To learn more about Next.js, take a look at the following resources:
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for detailed hosting instructions.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**Quick Deploy to Vercel**:
+```bash
+npm i -g vercel
+vercel
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Customization
 
-## Deploy on Vercel
+### Change Your Name
+Settings (⚙️) → Update "Your Name"
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Edit Subject Topics
+Subject page → "✏️ Edit Topics" → Paste JSON:
+```json
+[
+  {
+    "unit": "Unit 1",
+    "topics": ["Topic 1", "Topic 2"]
+  }
+]
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Features
+
+- ✅ All data stored locally (no backend required)
+- ✅ No login needed
+- ✅ Export/Import backups
+- ✅ Mobile responsive
+- ✅ Works offline
+- ✅ Dark mode (academic-hacker aesthetic)
+
+## Project Structure
+
+```
+app/
+  ├── page.tsx              # Dashboard
+  ├── deep-learning/        # Video tracker
+  ├── subjects/             # Subject pages
+  └── about/                # About page
+
+lib/
+  ├── storage.ts            # localStorage utilities
+  ├── progress.ts           # Calculations
+  └── data/                 # Course data
+```
+
+## Troubleshooting
+
+**Progress not saving?**
+- Check localStorage is enabled
+- Try incognito mode
+- Check browser console
+
+**Site not updating after deployment?**
+- Hard refresh (Ctrl+Shift+R)
+- Clear browser cache
+- Check CDN cache
+
+---
+
+Built with Next.js, Tailwind CSS, and ❤️

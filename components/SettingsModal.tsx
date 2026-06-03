@@ -1,0 +1,178 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { ChangeEvent } from "react";
+import { X, Download, Upload } from "lucide-react";
+import {
+  getUserName,
+  setUserName,
+  getUserTagline,
+  setUserTagline,
+  exportProgress,
+  importProgress,
+  resetAllProgress,
+} from "@/lib/storage";
+
+interface SettingsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
+  const [name, setName] = useState("");
+  const [tagline, setTagline] = useState("");
+
+  useEffect(() => {
+    if (isOpen) {
+      setName(getUserName());
+      setTagline(getUserTagline());
+    }
+  }, [isOpen]);
+
+  const handleSaveSettings = () => {
+    setUserName(name);
+    setUserTagline(tagline);
+    onClose();
+  };
+
+  const handleExport = () => {
+    const data = exportProgress();
+    const blob = new Blob([data], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "learning-progress-backup.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImport = () => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json";
+    input.onchange = (event: Event) => {
+      const target = event.target as HTMLInputElement;
+      const file = target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (readerEvent: ProgressEvent<FileReader>) => {
+        try {
+          const content = readerEvent.target?.result;
+          if (typeof content === "string" && importProgress(content)) {
+            window.location.reload();
+          } else {
+            alert("Invalid file format");
+          }
+        } catch {
+          alert("Error importing file");
+        }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  };
+
+  const handleReset = () => {
+    if (confirm("Are you sure? This will delete all your progress!")) {
+      resetAllProgress();
+      window.location.reload();
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+      <div className="bg-[#141414] rounded-lg border border-[#2A2A2A] max-w-md w-full p-6">
+        {/* Header */}
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-xl font-mono font-bold text-white">Settings</h2>
+          <button
+            onClick={onClose}
+            className="text-[#6B6B6B] hover:text-white transition-colors"
+          >
+            <X size={24} />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="space-y-6">
+          {/* Name */}
+          <div>
+            <label className="text-sm text-[#6B6B6B] block mb-2">
+              Your Name
+            </label>
+            <input
+              type="text"
+              value={name}
+              onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                setName(event.target.value)
+              }
+              className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded px-3 py-2 text-white focus:outline-none focus:border-purple-600"
+            />
+          </div>
+
+          {/* Tagline */}
+          <div>
+            <label className="text-sm text-[#6B6B6B] block mb-2">
+              Tagline
+            </label>
+            <textarea
+              value={tagline}
+              onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
+                setTagline(event.target.value)
+              }
+              className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded px-3 py-2 text-white focus:outline-none focus:border-purple-600 resize-none"
+              rows={3}
+            />
+          </div>
+
+          {/* Export/Import */}
+          <div className="space-y-2 border-t border-[#2A2A2A] pt-4">
+            <button
+              onClick={handleExport}
+              className="w-full flex items-center justify-center gap-2 bg-[#1A1A1A] hover:bg-purple-600/10 border border-[#2A2A2A] hover:border-purple-600 rounded py-2 px-3 text-white transition-colors"
+            >
+              <Download size={18} />
+              Export Progress
+            </button>
+            <button
+              onClick={handleImport}
+              className="w-full flex items-center justify-center gap-2 bg-[#1A1A1A] hover:bg-purple-600/10 border border-[#2A2A2A] hover:border-purple-600 rounded py-2 px-3 text-white transition-colors"
+            >
+              <Upload size={18} />
+              Import Progress
+            </button>
+          </div>
+
+          {/* Danger Zone */}
+          <div className="border-t border-[#2A2A2A] pt-4">
+            <button
+              onClick={handleReset}
+              className="w-full bg-red-600/10 hover:bg-red-600/20 border border-red-600/30 hover:border-red-600 rounded py-2 px-3 text-red-400 transition-colors text-sm font-medium"
+            >
+              Reset All Progress
+            </button>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="flex gap-3 mt-6">
+          <button
+            onClick={onClose}
+            className="flex-1 bg-[#1A1A1A] border border-[#2A2A2A] hover:border-[#3A3A3A] rounded py-2 text-white transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleSaveSettings}
+            className="flex-1 bg-purple-600 hover:bg-purple-700 rounded py-2 text-white font-medium transition-colors"
+          >
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
