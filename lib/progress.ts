@@ -1,4 +1,9 @@
-import { getDLProgress, getSubjectProgress, earnBadge, updateStreak } from "./storage";
+import {
+  earnBadge,
+  getDLProgress,
+  getSubjectProgress,
+  updateStreak,
+} from "./storage";
 import { deepLearningVideos } from "./data/deep-learning";
 import { subjects, defaultTopics } from "./data/subjects";
 
@@ -21,11 +26,11 @@ export function calculateSubjectProgress(subjectId: string): {
   const progress = getSubjectProgress(subjectId);
   const defaultTopicData = defaultTopics[subjectId];
 
-  if (!defaultTopicData) {
-    return { completed: 0, total: 0, percentage: 0 };
-  }
-
   if (progress.units.length === 0) {
+    if (!defaultTopicData) {
+      return { completed: 0, total: 0, percentage: 0 };
+    }
+
     const total = defaultTopicData.reduce(
       (sum, unit) => sum + unit.topics.length,
       0

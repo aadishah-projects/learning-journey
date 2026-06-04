@@ -15,6 +15,7 @@ import {
   Target,
   Video,
 } from "lucide-react";
+import HomePlaylistImporter from "@/components/HomePlaylistImporter";
 import ProgressBar from "@/components/ProgressBar";
 import {
   calculateDLProgress,
@@ -149,6 +150,7 @@ export default function Dashboard() {
                 Open subjects
                 <BookOpen size={17} />
               </Link>
+              <HomePlaylistImporter />
             </div>
           </div>
         </div>

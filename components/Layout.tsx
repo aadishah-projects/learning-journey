@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ArrowRight, CloudOff } from "lucide-react";
 import Sidebar from "./Sidebar";
 import Toast from "./Toast";
 import { useAuth } from "@/contexts/AuthContext";
@@ -16,7 +17,7 @@ export default function ClientLayout({
     return <FullScreenSpinner />;
   }
 
-  if (!auth.user) {
+  if (!auth.user && !auth.guestMode) {
     return (
       <>
         <LoginScreen />
@@ -49,13 +50,21 @@ function FullScreenSpinner() {
 }
 
 function LoginScreen() {
-  const { authReady, signIn } = useAuth();
+  const { authReady, continueAsGuest, signIn } = useAuth();
   const [signingIn, setSigningIn] = useState(false);
+  const [authError, setAuthError] = useState("");
 
   const handleSignIn = async () => {
     setSigningIn(true);
+    setAuthError("");
     try {
       await signIn();
+    } catch (error) {
+      setAuthError(
+        error instanceof Error
+          ? error.message
+          : "Google sign-in failed. Continue locally or try again."
+      );
     } finally {
       setSigningIn(false);
     }
@@ -82,6 +91,12 @@ function LoginScreen() {
           </div>
         )}
 
+        {authError && (
+          <div className="mt-6 rounded-xl border border-red-400/25 bg-red-500/10 p-3 text-left text-sm leading-6 text-red-100">
+            {authError}
+          </div>
+        )}
+
         <button
           type="button"
           onClick={handleSignIn}
@@ -91,6 +106,21 @@ function LoginScreen() {
           <GoogleGlyph />
           {signingIn ? "Opening Google..." : "Continue with Google"}
         </button>
+
+        <button
+          type="button"
+          onClick={continueAsGuest}
+          className="mt-3 inline-flex w-full items-center justify-center gap-3 rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-semibold text-white transition hover:border-[#3EE0A0]/50 hover:bg-[#3EE0A0]/10"
+        >
+          <CloudOff size={18} />
+          Continue locally
+          <ArrowRight size={17} />
+        </button>
+
+        <p className="mt-4 text-xs leading-5 text-[#7A7A7A]">
+          Local mode keeps progress in this browser. Google sign-in can be
+          enabled later from settings.
+        </p>
       </div>
     </div>
   );
@@ -112,33 +142,54 @@ function GoogleGlyph() {
 }
 
 function OfflineBanner() {
-  const [visible, setVisible] = useState(false);
+  const [status, setStatus] = useState<"offline" | "sync-paused" | null>(null);
 
   useEffect(() => {
-    const show = () => setVisible(true);
-    const hide = () => setVisible(false);
+    let syncTimer: number | undefined;
+
+    const showOffline = () => setStatus("offline");
+    const showSyncPaused = () => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setStatus("offline");
+        return;
+      }
+
+      setStatus("sync-paused");
+      if (syncTimer) window.clearTimeout(syncTimer);
+      syncTimer = window.setTimeout(() => {
+        setStatus((current) => (current === "sync-paused" ? null : current));
+      }, 5000);
+    };
+    const hideOffline = () => {
+      setStatus((current) => (current === "offline" ? null : current));
+    };
 
     if (typeof navigator !== "undefined" && !navigator.onLine) {
-      show();
+      showOffline();
     }
 
-    window.addEventListener("learning-storage-offline", show);
-    window.addEventListener("offline", show);
-    window.addEventListener("online", hide);
+    window.addEventListener("learning-storage-offline", showSyncPaused);
+    window.addEventListener("offline", showOffline);
+    window.addEventListener("online", hideOffline);
 
     return () => {
-      window.removeEventListener("learning-storage-offline", show);
-      window.removeEventListener("offline", show);
-      window.removeEventListener("online", hide);
+      if (syncTimer) window.clearTimeout(syncTimer);
+      window.removeEventListener("learning-storage-offline", showSyncPaused);
+      window.removeEventListener("offline", showOffline);
+      window.removeEventListener("online", hideOffline);
     };
   }, []);
 
-  if (!visible) return null;
+  if (!status) return null;
+
+  const message =
+    status === "offline"
+      ? "Offline. Progress is saved locally."
+      : "Sync paused. Progress is saved locally.";
 
   return (
-    <div className="fixed left-0 right-0 top-0 z-50 border-b border-[#F5C775]/25 bg-[#1A1A1A] px-4 py-2 text-center text-sm text-[#F9E5B7] shadow-xl shadow-black/30">
-      You&apos;re offline - progress saved locally and will sync when
-      reconnected.
+    <div className="fixed left-0 right-0 top-0 z-40 border-b border-[#F5C775]/25 bg-[#1A1A1A] px-4 py-2 text-center text-sm text-[#F9E5B7] shadow-xl shadow-black/30">
+      {message}
     </div>
   );
 }

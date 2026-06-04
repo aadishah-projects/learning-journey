@@ -50,7 +50,7 @@ export default function VideoPlayerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4"
       onMouseDown={onClose}
     >
       <div
@@ -82,8 +82,7 @@ export default function VideoPlayerModal({
             />
           ) : (
             <div className="flex h-full items-center justify-center p-6 text-center text-sm leading-6 text-[#A7A7A7]">
-              This built-in video does not have a saved YouTube ID yet. Use the
-              YouTube button below to search for it.
+              Open this lesson on YouTube from the button below.
             </div>
           )}
         </div>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
-import { X, Download, LogOut, Upload } from "lucide-react";
+import { X, Download, LogIn, LogOut, Upload } from "lucide-react";
 import {
   getUserName,
   setUserName,
@@ -20,9 +20,10 @@ interface SettingsModalProps {
 }
 
 export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
-  const { signOut } = useAuth();
+  const { authReady, signIn, signOut, user } = useAuth();
   const [name, setName] = useState("");
   const [tagline, setTagline] = useState("");
+  const [signingIn, setSigningIn] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -85,6 +86,18 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const handleSignOut = async () => {
     await signOut();
     onClose();
+  };
+
+  const handleSignIn = async () => {
+    setSigningIn(true);
+    try {
+      await signIn();
+      onClose();
+    } catch {
+      // The auth context already maps this into an actionable toast.
+    } finally {
+      setSigningIn(false);
+    }
   };
 
   if (!isOpen) return null;
@@ -163,15 +176,33 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             </button>
           </div>
 
-          <div className="border-t border-[#2A2A2A] pt-4">
-            <button
-              onClick={handleSignOut}
-              className="w-full flex items-center justify-center gap-2 rounded border border-red-500/25 bg-red-500/10 px-3 py-2 text-sm font-medium text-red-300 transition-colors hover:border-red-500/50 hover:bg-red-500/15"
-            >
-              <LogOut size={18} />
-              Sign Out
-            </button>
-          </div>
+          {user ? (
+            <div className="border-t border-[#2A2A2A] pt-4">
+              <button
+                onClick={handleSignOut}
+                className="w-full flex items-center justify-center gap-2 rounded border border-red-500/25 bg-red-500/10 px-3 py-2 text-sm font-medium text-red-300 transition-colors hover:border-red-500/50 hover:bg-red-500/15"
+              >
+                <LogOut size={18} />
+                Sign Out
+              </button>
+            </div>
+          ) : (
+            <div className="border-t border-[#2A2A2A] pt-4">
+              <button
+                onClick={handleSignIn}
+                disabled={!authReady || signingIn}
+                className="w-full flex items-center justify-center gap-2 rounded border border-[#7C6FFF]/35 bg-[#7C6FFF]/10 px-3 py-2 text-sm font-medium text-[#DCD8FF] transition-colors hover:border-[#7C6FFF]/60 hover:bg-[#7C6FFF]/15 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <LogIn size={18} />
+                {signingIn ? "Opening Google..." : "Sign in for sync"}
+              </button>
+              {!authReady && (
+                <p className="mt-2 text-xs leading-5 text-[#8A8A8A]">
+                  Firebase env vars are missing on this deployment.
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Footer */}

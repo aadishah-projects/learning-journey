@@ -13,7 +13,6 @@ import {
   Video,
 } from "lucide-react";
 import ProgressBar from "@/components/ProgressBar";
-import ImportedPlaylists from "@/components/ImportedPlaylists";
 import VideoPlayerModal, { type PlayerVideo } from "@/components/VideoPlayerModal";
 import {
   calculateDLProgress,
@@ -25,6 +24,7 @@ import {
 import {
   addActivityLog,
   getDLProgress,
+  setDLProgress,
   setPlaybackSpeed,
   toggleVideo,
 } from "@/lib/storage";
@@ -101,6 +101,32 @@ export default function DeepLearningPage() {
       if (nextProgress[dayIndex].every(Boolean)) {
         window.showToast?.(`Day ${dayIndex + 1} complete`, "DAY");
       }
+
+      checkAndAwardBadges().forEach((badgeId) => {
+        window.showToast?.(`Badge unlocked: ${badgeId}`, "XP");
+      });
+    }
+
+    refreshProgress(speed);
+  };
+
+  const handleMarkDay = (dayIndex: number) => {
+    const nextProgress = progress.map((day) => [...day]);
+    const dayProgress = nextProgress[dayIndex];
+    if (!dayProgress) return;
+
+    const allCompleted = dayProgress.every(Boolean);
+    nextProgress[dayIndex] = dayProgress.map(() => !allCompleted);
+    setProgress(nextProgress);
+    setDLProgress(nextProgress);
+
+    if (!allCompleted) {
+      addActivityLog({
+        type: "topic",
+        name: `Day ${dayIndex + 1}: ${dayNames[dayIndex]}`,
+        timestamp: Date.now(),
+      });
+      window.showToast?.(`Day ${dayIndex + 1} complete`, "DAY");
 
       checkAndAwardBadges().forEach((badgeId) => {
         window.showToast?.(`Badge unlocked: ${badgeId}`, "XP");
@@ -224,7 +250,16 @@ export default function DeepLearningPage() {
         </div>
       </section>
 
-      <ImportedPlaylists scopeId="deep-learning" accentColor="#7C6FFF" />
+      <section className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#151515]/80 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="font-mono text-xl font-black text-white">
+            Days and lessons
+          </h2>
+          <p className="mt-1 text-sm text-[#A7A7A7]">
+            Cross out a day when it is cleared, or expand it to mark lessons.
+          </p>
+        </div>
+      </section>
 
       <section className="space-y-4">
         {[1, 2, 3, 4, 5, 6, 7].map((day) => {
@@ -249,12 +284,12 @@ export default function DeepLearningPage() {
                   : "border-white/10"
               }`}
             >
-              <button
-                type="button"
-                onClick={() => setExpandedDay(isExpanded ? 0 : day)}
-                className="flex w-full flex-col gap-4 p-4 text-left transition hover:bg-white/[0.03] sm:flex-row sm:items-center sm:justify-between sm:p-5"
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-4">
+              <div className="flex flex-col gap-4 p-4 transition hover:bg-white/[0.03] sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                <button
+                  type="button"
+                  onClick={() => setExpandedDay(isExpanded ? 0 : day)}
+                  className="flex min-w-0 flex-1 items-center gap-4 text-left"
+                >
                   <div
                     className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border font-mono text-lg font-black"
                     style={{
@@ -267,7 +302,13 @@ export default function DeepLearningPage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-mono text-lg font-black text-white">
+                      <h2
+                        className={`font-mono text-lg font-black ${
+                          complete
+                            ? "text-[#8A8A8A] line-through"
+                            : "text-white"
+                        }`}
+                      >
                         Day {day}: {dayNames[day - 1]}
                       </h2>
                       {complete && (
@@ -280,7 +321,7 @@ export default function DeepLearningPage() {
                       {completedCount}/{videos.length} videos complete
                     </p>
                   </div>
-                </div>
+                </button>
                 <div className="flex items-center gap-4 sm:min-w-72">
                   <ProgressBar
                     completed={completedCount}
@@ -289,14 +330,40 @@ export default function DeepLearningPage() {
                     accentColor={accent}
                     compact
                   />
-                  <ChevronDown
-                    size={22}
-                    className={`shrink-0 text-[#A7A7A7] transition ${
-                      isExpanded ? "rotate-180" : ""
+                  <button
+                    type="button"
+                    title={
+                      complete
+                        ? "Mark day incomplete"
+                        : "Mark day complete"
+                    }
+                    aria-label={
+                      complete
+                        ? "Mark day incomplete"
+                        : "Mark day complete"
+                    }
+                    onClick={() => handleMarkDay(day - 1)}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition ${
+                      complete
+                        ? "border-[#3EE0A0]/50 bg-[#3EE0A0]/15 text-[#3EE0A0]"
+                        : "border-white/15 bg-black/25 text-[#696969] hover:border-[#3EE0A0]/50 hover:text-[#3EE0A0]"
                     }`}
-                  />
+                  >
+                    <CheckCircle2 size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Toggle day lessons"
+                    onClick={() => setExpandedDay(isExpanded ? 0 : day)}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#A7A7A7] transition hover:bg-white/[0.05] hover:text-white"
+                  >
+                    <ChevronDown
+                      size={22}
+                      className={`transition ${isExpanded ? "rotate-180" : ""}`}
+                    />
+                  </button>
                 </div>
-              </button>
+              </div>
 
               {isExpanded && (
                 <div className="border-t border-white/10 p-3 sm:p-5">
@@ -338,11 +405,14 @@ export default function DeepLearningPage() {
                                   title: video.title,
                                   duration: `${video.duration}m`,
                                   completed: done,
+                                  videoId: video.videoId,
                                   dayIndex: day - 1,
                                   videoIndex: index,
-                                  youtubeUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(
-                                    `${video.title} CampusX 100 Days of Deep Learning`
-                                  )}`,
+                                  youtubeUrl: video.videoId
+                                    ? undefined
+                                    : `https://www.youtube.com/results?search_query=${encodeURIComponent(
+                                        `${video.title} CampusX 100 Days of Deep Learning`
+                                      )}`,
                                 })
                               }
                               className={`block w-full text-left text-sm font-medium leading-6 transition hover:text-white ${

@@ -3,7 +3,13 @@
 import { useEffect, useState } from "react";
 import type { ComponentType } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, CheckCircle2, Layers, Target } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Layers,
+  Target,
+} from "lucide-react";
 import ProgressBar from "@/components/ProgressBar";
 import { calculateSubjectProgress } from "@/lib/progress";
 import { defaultTopics, subjects } from "@/lib/data/subjects";

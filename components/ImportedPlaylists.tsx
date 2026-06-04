@@ -24,11 +24,21 @@ import {
 interface ImportedPlaylistsProps {
   scopeId: string;
   accentColor?: string;
+  title?: string;
+  description?: string;
+  buttonLabel?: string;
+  emptyTitle?: string;
+  emptyDescription?: string;
 }
 
 export default function ImportedPlaylists({
   scopeId,
   accentColor = "#7C6FFF",
+  title = "Tutorial playlists",
+  description = "Import YouTube playlists and track them beside the main checklist.",
+  buttonLabel = "Add Tutorial Playlist",
+  emptyTitle = "No playlists yet",
+  emptyDescription = "Import a YouTube playlist to start tracking tutorial videos here.",
 }: ImportedPlaylistsProps) {
   const [playlists, setPlaylists] = useState<ImportedPlaylist[]>([]);
   const [completedMap, setCompletedMap] = useState<Record<string, string[]>>({});
@@ -156,10 +166,10 @@ export default function ImportedPlaylists({
       <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#151515]/80 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="font-mono text-xl font-black text-white">
-            Tutorial playlists
+            {title}
           </h2>
           <p className="mt-1 text-sm text-[#A7A7A7]">
-            Import YouTube playlists and track them beside the main checklist.
+            {description}
           </p>
         </div>
         <button
@@ -168,9 +178,21 @@ export default function ImportedPlaylists({
           className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#2A2A2A] bg-white/[0.03] px-4 py-3 text-sm font-semibold text-white transition hover:border-[#7C6FFF]/60 hover:bg-[#7C6FFF]/10"
         >
           <Plus size={17} />
-          Add Tutorial Playlist
+          {buttonLabel}
         </button>
       </div>
+
+      {playlists.length === 0 && (
+        <div className="rounded-2xl border border-dashed border-white/15 bg-[#151515]/60 p-8 text-center">
+          <PlayCircle size={34} className="mx-auto text-[#F5C775]" />
+          <h3 className="mt-4 font-mono text-lg font-black text-white">
+            {emptyTitle}
+          </h3>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#A7A7A7]">
+            {emptyDescription}
+          </p>
+        </div>
+      )}
 
       {playlists.map((playlist) => (
         <PlaylistCard

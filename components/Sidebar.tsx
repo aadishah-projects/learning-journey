@@ -9,6 +9,7 @@ import {
   Brain,
   Flame,
   Home,
+  ListVideo,
   Menu,
   Settings,
   User,
@@ -22,6 +23,7 @@ import SettingsModal from "./SettingsModal";
 const navItems = [
   { href: "/", label: "Dashboard", icon: Home },
   { href: "/deep-learning", label: "Deep Learning", icon: Brain },
+  { href: "/tutorial-playlists", label: "Tutorials", icon: ListVideo },
   { href: "/subjects", label: "Subjects", icon: BookOpen },
   { href: "/about", label: "About", icon: User },
 ];
@@ -66,7 +68,7 @@ export default function Sidebar() {
       </button>
 
       <aside
-        className={`fixed left-0 top-0 z-30 flex h-screen w-72 flex-col border-r border-white/10 bg-[#111111]/95 px-5 py-5 shadow-2xl shadow-black/40 backdrop-blur-xl transition-transform duration-300 lg:translate-x-0 ${
+        className={`fixed left-0 top-0 z-30 flex h-screen w-72 flex-col overflow-y-auto border-r border-white/10 bg-[#111111]/95 px-5 py-5 shadow-2xl shadow-black/40 backdrop-blur-xl transition-transform duration-300 lg:translate-x-0 ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -161,7 +163,7 @@ export default function Sidebar() {
         />
       )}
 
-      <nav className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-4 border-t border-white/10 bg-[#101010]/95 px-2 pb-3 pt-2 shadow-2xl shadow-black/40 backdrop-blur-xl lg:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t border-white/10 bg-[#101010]/95 px-2 pb-3 pt-2 shadow-2xl shadow-black/40 backdrop-blur-xl lg:hidden">
         {navItems.map((item) => (
           <MobileNavLink
             key={item.href}
