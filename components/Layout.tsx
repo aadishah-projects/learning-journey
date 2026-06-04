@@ -12,6 +12,16 @@ export default function ClientLayout({
   children: React.ReactNode;
 }) {
   const auth = useAuth();
+  const [storageVersion, setStorageVersion] = useState(0);
+
+  useEffect(() => {
+    const remountAccountData = () => setStorageVersion((version) => version + 1);
+    window.addEventListener("learning-storage-hydrated", remountAccountData);
+
+    return () => {
+      window.removeEventListener("learning-storage-hydrated", remountAccountData);
+    };
+  }, []);
 
   if (auth.loading) {
     return <FullScreenSpinner />;
@@ -26,16 +36,27 @@ export default function ClientLayout({
     );
   }
 
+  if (auth.migrationPromptOpen) {
+    return (
+      <div className="min-h-screen bg-[#0D0D0D] text-[#F0F0F0]">
+        <MigrationPrompt />
+        <Toast />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#0D0D0D] text-[#F0F0F0]">
       <OfflineBanner />
       <Sidebar />
       <div className="app-main">
-        <main className="app-content flex-1 px-4 pb-28 pt-20 sm:px-6 lg:px-8 lg:pb-10 lg:pt-8">
+        <main
+          key={storageVersion}
+          className="app-content flex-1 px-4 pb-28 pt-20 sm:px-6 lg:px-8 lg:pb-10 lg:pt-8"
+        >
           {children}
         </main>
       </div>
-      <MigrationPrompt />
       <Toast />
     </div>
   );
@@ -217,8 +238,8 @@ function MigrationPrompt() {
           We found local progress
         </h2>
         <p className="mt-3 text-sm leading-6 text-[#A7A7A7]">
-          Migrate it to your Google account so your tracker can sync through
-          Firestore.
+          Migrate it to your Google account so videos, playlists, subjects, and
+          settings can sync through your private cloud profile.
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
           <button
@@ -226,7 +247,7 @@ function MigrationPrompt() {
             onClick={dismissMigrationPrompt}
             className="rounded-lg border border-[#2A2A2A] bg-[#1A1A1A] px-4 py-2 text-sm font-semibold text-white transition hover:border-white/20"
           >
-            Not now
+            Start fresh
           </button>
           <button
             type="button"

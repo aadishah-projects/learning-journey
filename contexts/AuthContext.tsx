@@ -115,8 +115,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await migrateLocalProgressToFirestore(user.uid);
       setMigrationPromptOpen(false);
       window.showToast?.("Local progress migrated", "OK");
-    } catch {
-      window.showToast?.("Migration failed. Try again online.", "ERR");
+    } catch (error) {
+      window.showToast?.(getCloudSyncErrorMessage(error), "ERR");
     }
   }, [user]);
 
@@ -131,7 +131,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signIn,
       signOut,
       migrateLocalProgress,
-      dismissMigrationPrompt: () => setMigrationPromptOpen(false),
+      dismissMigrationPrompt: () => {
+        setMigrationPromptOpen(false);
+        window.showToast?.("Signed-in profile starts fresh", "OK");
+      },
     }),
     [
       continueAsGuest,
@@ -194,4 +197,29 @@ function getAuthErrorMessage(error: unknown): string {
   }
 
   return "Google sign-in failed. Continue locally or try again.";
+}
+
+function getCloudSyncErrorMessage(error: unknown): string {
+  const code =
+    typeof error === "object" && error && "code" in error
+      ? String((error as { code?: unknown }).code)
+      : "";
+
+  if (code === "permission-denied") {
+    return "Cloud sync is blocked by Firestore rules";
+  }
+
+  if (code === "unavailable" || code === "deadline-exceeded") {
+    return "Cloud sync is offline. Try again with internet";
+  }
+
+  if (code === "resource-exhausted" || code === "invalid-argument") {
+    return "Cloud sync data was too large. Try again after this update";
+  }
+
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+
+  return "Cloud sync failed. Check Firebase setup";
 }

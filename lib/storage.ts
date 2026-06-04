@@ -1,6 +1,10 @@
 import {
+  collection,
+  deleteDoc,
+  deleteField,
   doc,
   getDoc,
+  getDocs,
   serverTimestamp,
   setDoc,
 } from "firebase/firestore";
@@ -61,6 +65,12 @@ const MIRRORED_PREFIXES = [
   "playlist_progress_",
 ];
 
+const SUBJECT_KEY_PATTERN = /^subject_(.+)_(progress|notes|syllabus_version)$/;
+const PLAYLIST_SCOPE_PREFIX = "imported_playlists_";
+const PLAYLIST_PROGRESS_PREFIX = "playlist_progress_";
+const TRACKED_KEYS = new Set<string>(Object.values(KEYS));
+const USER_CACHE_PREFIX = "learning_journey_user_cache:";
+
 let activeUid: string | null = null;
 let suppressCloudWrites = false;
 
@@ -73,35 +83,36 @@ export async function hydrateUserCache(uid: string): Promise<{
   hasLocalData: boolean;
 }> {
   setStorageUser(uid);
-  const hasLocalData = collectAppLocalStorage().length > 0;
+  const hasLocalData = collectAppLocalStorage(null).length > 0;
 
   if (!db) {
     return { hasRemoteData: false, hasLocalData };
   }
 
   try {
-    const snapshot = await getDoc(doc(db, "users", uid, "app", "state"));
-    const remoteKeys = snapshot.exists()
-      ? (snapshot.data().keys as Record<string, string | null> | undefined)
-      : undefined;
-    const hasRemoteData = Boolean(remoteKeys && Object.keys(remoteKeys).length);
+    const remoteKeys = await readRemoteUserKeys(uid);
+    const hasRemoteData = Object.keys(remoteKeys).length > 0;
 
-    if (remoteKeys && hasRemoteData) {
-      suppressCloudWrites = true;
-      Object.entries(remoteKeys).forEach(([key, value]) => {
-        if (value === null) {
-          localStorage.removeItem(key);
-        } else {
-          localStorage.setItem(key, value);
-        }
-      });
-      suppressCloudWrites = false;
+    if (hasRemoteData) {
+      replaceUserCache(uid, remoteKeys);
+    } else {
+      const cachedEntries = collectAppLocalStorage(uid);
+
+      if (cachedEntries.length > 0) {
+        await writeCloudData(uid, buildCloudDataFromEntries(cachedEntries));
+        return { hasRemoteData: true, hasLocalData };
+      }
+
+      clearUserCache(uid);
     }
 
     return { hasRemoteData, hasLocalData };
   } catch {
     emitOfflineStatus();
-    return { hasRemoteData: false, hasLocalData };
+    return {
+      hasRemoteData: collectAppLocalStorage(uid).length > 0,
+      hasLocalData,
+    };
   } finally {
     suppressCloudWrites = false;
   }
@@ -109,60 +120,403 @@ export async function hydrateUserCache(uid: string): Promise<{
 
 export async function migrateLocalProgressToFirestore(uid: string): Promise<void> {
   setStorageUser(uid);
-  if (!db) return;
+  if (!db) {
+    throw new Error("Firestore is not configured.");
+  }
 
-  const keys = Object.fromEntries(collectAppLocalStorage());
-  await setDoc(
-    doc(db, "users", uid, "app", "state"),
-    {
-      keys,
-      updatedAt: serverTimestamp(),
-    },
-    { merge: true }
-  );
+  const entries = collectAppLocalStorage(null);
+  const cloudData = buildCloudDataFromEntries(entries);
+  await writeCloudData(uid, cloudData);
+  replaceUserCache(uid, Object.fromEntries(entries));
 }
 
-function collectAppLocalStorage(): [string, string][] {
+interface SubjectCloudData {
+  progress?: SubjectProgress;
+  notes?: string;
+  syllabusVersion?: string;
+}
+
+interface CloudData {
+  appKeys: Record<string, string>;
+  subjects: Map<string, SubjectCloudData>;
+  playlistScopes: Map<string, ImportedPlaylist[]>;
+  playlistCompleted: Map<string, string[]>;
+}
+
+function createEmptyCloudData(): CloudData {
+  return {
+    appKeys: {},
+    subjects: new Map(),
+    playlistScopes: new Map(),
+    playlistCompleted: new Map(),
+  };
+}
+
+function buildCloudDataFromEntries(entries: [string, string][]): CloudData {
+  const cloudData = createEmptyCloudData();
+
+  entries.forEach(([key, value]) => {
+    if (key.startsWith(PLAYLIST_SCOPE_PREFIX)) {
+      cloudData.playlistScopes.set(
+        key.slice(PLAYLIST_SCOPE_PREFIX.length),
+        parseJson<ImportedPlaylist[]>(value, [])
+      );
+      return;
+    }
+
+    if (key.startsWith(PLAYLIST_PROGRESS_PREFIX)) {
+      cloudData.playlistCompleted.set(
+        key.slice(PLAYLIST_PROGRESS_PREFIX.length),
+        parseJson<string[]>(value, [])
+      );
+      return;
+    }
+
+    const subjectMatch = key.match(SUBJECT_KEY_PATTERN);
+    if (subjectMatch) {
+      const [, subjectId, kind] = subjectMatch;
+      const subject = cloudData.subjects.get(subjectId) || {};
+
+      if (kind === "progress") {
+        subject.progress = parseJson<SubjectProgress>(value, { units: [] });
+      } else if (kind === "notes") {
+        subject.notes = value;
+      } else {
+        subject.syllabusVersion = value;
+      }
+
+      cloudData.subjects.set(subjectId, subject);
+      return;
+    }
+
+    cloudData.appKeys[key] = value;
+  });
+
+  return cloudData;
+}
+
+async function writeCloudData(uid: string, cloudData: CloudData): Promise<void> {
+  const database = db;
+  if (!database) {
+    throw new Error("Firestore is not configured.");
+  }
+
+  const writes: Promise<unknown>[] = [
+    setDoc(
+      doc(database, "users", uid, "app", "state"),
+      {
+        keys: cloudData.appKeys,
+        updatedAt: serverTimestamp(),
+      }
+    ),
+  ];
+
+  cloudData.subjects.forEach((subject, subjectId) => {
+    writes.push(
+      setDoc(
+        doc(database, "users", uid, "subjects", subjectId),
+        {
+          ...(subject.progress ? { topics: subject.progress.units } : {}),
+          ...(subject.notes !== undefined ? { notes: subject.notes } : {}),
+          ...(subject.syllabusVersion !== undefined
+            ? { syllabusVersion: subject.syllabusVersion }
+            : {}),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      )
+    );
+  });
+
+  cloudData.playlistScopes.forEach((playlists, scopeId) => {
+    playlists.forEach((playlist) => {
+      writes.push(
+        setDoc(
+          doc(database, "users", uid, "playlists", playlist.playlistId),
+          {
+            ...playlist,
+            scopeId,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        )
+      );
+    });
+  });
+
+  cloudData.playlistCompleted.forEach((completed, playlistId) => {
+    writes.push(
+      setDoc(
+        doc(database, "users", uid, "progress", `playlists_${playlistId}`),
+        {
+          playlistId,
+          completed,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      )
+    );
+  });
+
+  await Promise.all(writes);
+}
+
+async function readRemoteUserKeys(uid: string): Promise<Record<string, string>> {
+  const database = db;
+  if (!database) return {};
+
+  const remoteKeys: Record<string, string> = {};
+  const stateSnapshot = await getDoc(doc(database, "users", uid, "app", "state"));
+  const stateKeys = stateSnapshot.exists()
+    ? (stateSnapshot.data().keys as Record<string, string | null> | undefined)
+    : undefined;
+
+  if (stateKeys) {
+    Object.entries(stateKeys).forEach(([key, value]) => {
+      if (typeof value === "string") {
+        remoteKeys[key] = value;
+      }
+    });
+  }
+
+  const subjectSnapshots = await getDocs(
+    collection(database, "users", uid, "subjects")
+  );
+  subjectSnapshots.forEach((subjectSnapshot) => {
+    const subjectId = subjectSnapshot.id;
+    const data = subjectSnapshot.data() as {
+      topics?: SubjectProgress["units"];
+      notes?: string;
+      syllabusVersion?: string;
+    };
+
+    if (Array.isArray(data.topics)) {
+      remoteKeys[`subject_${subjectId}_progress`] = JSON.stringify({
+        units: data.topics,
+      });
+    }
+    if (typeof data.notes === "string") {
+      remoteKeys[`subject_${subjectId}_notes`] = data.notes;
+    }
+    if (typeof data.syllabusVersion === "string") {
+      remoteKeys[`subject_${subjectId}_syllabus_version`] = data.syllabusVersion;
+    }
+  });
+
+  const playlistsByScope = new Map<string, ImportedPlaylist[]>();
+  const playlistSnapshots = await getDocs(
+    collection(database, "users", uid, "playlists")
+  );
+  playlistSnapshots.forEach((playlistSnapshot) => {
+    const data = playlistSnapshot.data() as Partial<ImportedPlaylist> & {
+      scopeId?: string;
+    };
+    const scopeId = data.scopeId || "tutorials";
+    const playlist = normalizeRemotePlaylist(playlistSnapshot.id, data);
+
+    if (!playlist) return;
+    playlistsByScope.set(scopeId, [
+      ...(playlistsByScope.get(scopeId) || []),
+      playlist,
+    ]);
+  });
+
+  playlistsByScope.forEach((playlists, scopeId) => {
+    remoteKeys[`${PLAYLIST_SCOPE_PREFIX}${scopeId}`] = JSON.stringify(
+      playlists.sort((a, b) => a.addedAt - b.addedAt)
+    );
+  });
+
+  const progressSnapshots = await getDocs(
+    collection(database, "users", uid, "progress")
+  );
+  progressSnapshots.forEach((progressSnapshot) => {
+    const data = progressSnapshot.data() as {
+      playlistId?: string;
+      completed?: unknown;
+    };
+    const playlistId =
+      data.playlistId ||
+      progressSnapshot.id.replace(/^playlists_/, "");
+
+    if (Array.isArray(data.completed)) {
+      remoteKeys[`${PLAYLIST_PROGRESS_PREFIX}${playlistId}`] = JSON.stringify(
+        data.completed.filter((item): item is string => typeof item === "string")
+      );
+    }
+  });
+
+  return remoteKeys;
+}
+
+function normalizeRemotePlaylist(
+  fallbackId: string,
+  data: Partial<ImportedPlaylist>
+): ImportedPlaylist | null {
+  if (!Array.isArray(data.videos)) return null;
+
+  return {
+    playlistId: data.playlistId || fallbackId,
+    playlistTitle: data.playlistTitle || "Imported playlist",
+    videos: data.videos.filter(
+      (video): video is ImportedPlaylist["videos"][number] =>
+        Boolean(
+          video &&
+            typeof video.videoId === "string" &&
+            typeof video.title === "string"
+        )
+    ),
+    addedAt: typeof data.addedAt === "number" ? data.addedAt : Date.now(),
+  };
+}
+
+function replaceUserCache(uid: string, remoteKeys: Record<string, string>): void {
+  if (typeof window === "undefined") return;
+
+  suppressCloudWrites = true;
+  clearUserCache(uid);
+  Object.entries(remoteKeys).forEach(([key, value]) => {
+    localStorage.setItem(getScopedStorageKey(key, uid), value);
+  });
+  suppressCloudWrites = false;
+  emitStorageHydrated();
+}
+
+function clearUserCache(uid: string): void {
+  if (typeof window === "undefined") return;
+
+  const prefix = getUserCachePrefix(uid);
+  const keysToRemove: string[] = [];
+
+  for (let index = 0; index < localStorage.length; index += 1) {
+    const key = localStorage.key(index);
+    if (key?.startsWith(prefix)) {
+      keysToRemove.push(key);
+    }
+  }
+
+  keysToRemove.forEach((key) => localStorage.removeItem(key));
+}
+
+function collectAppLocalStorage(uid: string | null = activeUid): [string, string][] {
   if (typeof window === "undefined") return [];
 
-  const tracked = new Set<string>(Object.values(KEYS));
   const entries: [string, string][] = [];
+  const prefix = uid ? getUserCachePrefix(uid) : "";
 
   for (let index = 0; index < localStorage.length; index += 1) {
     const key = localStorage.key(index);
     if (!key) continue;
 
-    const mirrored =
-      tracked.has(key) || MIRRORED_PREFIXES.some((prefix) => key.startsWith(prefix));
-    if (mirrored) {
+    if (uid) {
+      if (!key.startsWith(prefix)) continue;
+
+      const appKey = key.slice(prefix.length);
+      if (!isMirroredAppKey(appKey)) continue;
+
       const value = localStorage.getItem(key);
-      if (value !== null) entries.push([key, value]);
+      if (value !== null) entries.push([appKey, value]);
+      continue;
     }
+
+    if (key.startsWith(USER_CACHE_PREFIX) || !isMirroredAppKey(key)) continue;
+
+    const value = localStorage.getItem(key);
+    if (value !== null) entries.push([key, value]);
   }
 
   return entries;
 }
 
-function writeLocalStorage(key: string, value: string): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(key, value);
-  syncKeyToFirestore(key, value);
+function getUserCachePrefix(uid: string): string {
+  return `${USER_CACHE_PREFIX}${uid}:`;
 }
 
-function removeLocalStorage(key: string): void {
-  if (typeof window === "undefined") return;
-  localStorage.removeItem(key);
-  syncKeyToFirestore(key, null);
+function getScopedStorageKey(key: string, uid: string | null = activeUid): string {
+  return uid ? `${getUserCachePrefix(uid)}${key}` : key;
 }
 
-function syncKeyToFirestore(key: string, value: string | null): void {
+function isMirroredAppKey(key: string): boolean {
+  return (
+    TRACKED_KEYS.has(key) ||
+    MIRRORED_PREFIXES.some((prefix) => key.startsWith(prefix))
+  );
+}
+
+function readLocalStorage(key: string): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(getScopedStorageKey(key));
+}
+
+function writeLocalStorage(key: string, value: string, syncCloud = true): void {
+  if (typeof window === "undefined") return;
+  const storageKey = getScopedStorageKey(key);
+  const previousValue = localStorage.getItem(storageKey);
+  localStorage.setItem(storageKey, value);
+  if (syncCloud) {
+    syncKeyToFirestore(key, value, previousValue);
+  }
+}
+
+function removeLocalStorage(key: string, syncCloud = true): void {
+  if (typeof window === "undefined") return;
+  const storageKey = getScopedStorageKey(key);
+  const previousValue = localStorage.getItem(storageKey);
+  localStorage.removeItem(storageKey);
+  if (syncCloud) {
+    syncKeyToFirestore(key, null, previousValue);
+  }
+}
+
+function syncKeyToFirestore(
+  key: string,
+  value: string | null,
+  previousValue: string | null = null
+): void {
   if (!activeUid || !db || suppressCloudWrites) return;
+
+  if (key.startsWith(PLAYLIST_SCOPE_PREFIX)) {
+    const scopeId = key.slice(PLAYLIST_SCOPE_PREFIX.length);
+    const playlists = value
+      ? parseJson<ImportedPlaylist[]>(value, [])
+      : [];
+    const previousPlaylists = previousValue
+      ? parseJson<ImportedPlaylist[]>(previousValue, [])
+      : [];
+    syncPlaylistScopeToFirestore(scopeId, playlists, previousPlaylists).catch(
+      () => emitOfflineStatus()
+    );
+    return;
+  }
+
+  if (key.startsWith(PLAYLIST_PROGRESS_PREFIX)) {
+    const playlistId = key.slice(PLAYLIST_PROGRESS_PREFIX.length);
+    const completed = value ? parseJson<string[]>(value, []) : [];
+    syncPlaylistCompletionToFirestore(playlistId, completed);
+    return;
+  }
+
+  const subjectMatch = key.match(SUBJECT_KEY_PATTERN);
+  if (subjectMatch) {
+    const [, subjectId, kind] = subjectMatch;
+    if (kind === "progress") {
+      syncSubjectToFirestore(
+        subjectId,
+        value ? parseJson<SubjectProgress>(value, { units: [] }) : { units: [] }
+      );
+    } else if (kind === "notes") {
+      syncSubjectNotesToFirestore(subjectId, value || "");
+    } else {
+      syncSubjectSyllabusVersionToFirestore(subjectId, value || "");
+    }
+    return;
+  }
 
   setDoc(
     doc(db, "users", activeUid, "app", "state"),
     {
       keys: {
-        [key]: value,
+        [key]: value === null ? deleteField() : value,
       },
       updatedAt: serverTimestamp(),
     },
@@ -196,18 +550,52 @@ function syncSubjectNotesToFirestore(subjectId: string, notes: string): void {
   ).catch(() => emitOfflineStatus());
 }
 
-function syncPlaylistToFirestore(scopeId: string, playlist: ImportedPlaylist): void {
+function syncSubjectSyllabusVersionToFirestore(
+  subjectId: string,
+  syllabusVersion: string
+): void {
   if (!activeUid || !db || suppressCloudWrites) return;
 
   setDoc(
-    doc(db, "users", activeUid, "playlists", playlist.playlistId),
+    doc(db, "users", activeUid, "subjects", subjectId),
     {
-      ...playlist,
-      scopeId,
+      syllabusVersion,
       updatedAt: serverTimestamp(),
     },
     { merge: true }
   ).catch(() => emitOfflineStatus());
+}
+
+async function syncPlaylistScopeToFirestore(
+  scopeId: string,
+  playlists: ImportedPlaylist[],
+  previousPlaylists: ImportedPlaylist[] = []
+): Promise<void> {
+  const uid = activeUid;
+  const database = db;
+  if (!uid || !database || suppressCloudWrites) return;
+
+  const nextIds = new Set(playlists.map((playlist) => playlist.playlistId));
+  const deletePromises = previousPlaylists
+    .filter((playlist) => !nextIds.has(playlist.playlistId))
+    .map((playlist) =>
+      deleteDoc(doc(database, "users", uid, "playlists", playlist.playlistId))
+    );
+
+  await Promise.all([
+    ...playlists.map((playlist) =>
+      setDoc(
+        doc(database, "users", uid, "playlists", playlist.playlistId),
+        {
+          ...playlist,
+          scopeId,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      )
+    ),
+    ...deletePromises,
+  ]);
 }
 
 function syncPlaylistCompletionToFirestore(
@@ -232,6 +620,11 @@ function emitOfflineStatus(): void {
   window.dispatchEvent(new CustomEvent("learning-storage-offline"));
 }
 
+function emitStorageHydrated(): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("learning-storage-hydrated"));
+}
+
 function parseJson<T>(value: string | null, fallback: T): T {
   if (!value) return fallback;
   try {
@@ -243,7 +636,7 @@ function parseJson<T>(value: string | null, fallback: T): T {
 
 export function getDLProgress(): boolean[][] {
   if (typeof window === "undefined") return [];
-  const stored = localStorage.getItem(KEYS.DL_PROGRESS);
+  const stored = readLocalStorage(KEYS.DL_PROGRESS);
   if (!stored) {
     const initial = [
       new Array(7).fill(false),
@@ -273,7 +666,7 @@ export function toggleVideo(day: number, videoIndex: number): void {
 export function getSubjectProgress(subjectId: string): SubjectProgress {
   if (typeof window === "undefined") return { units: [] };
   const key = `subject_${subjectId}_progress`;
-  return parseJson<SubjectProgress>(localStorage.getItem(key), { units: [] });
+  return parseJson<SubjectProgress>(readLocalStorage(key), { units: [] });
 }
 
 export function setSubjectProgress(
@@ -281,14 +674,14 @@ export function setSubjectProgress(
   progress: SubjectProgress
 ): void {
   const key = `subject_${subjectId}_progress`;
-  writeLocalStorage(key, JSON.stringify(progress));
+  writeLocalStorage(key, JSON.stringify(progress), false);
   syncSubjectToFirestore(subjectId, progress);
 }
 
 export function getSubjectSyllabusVersion(subjectId: string): string {
   if (typeof window === "undefined") return "";
   const key = `subject_${subjectId}_syllabus_version`;
-  return localStorage.getItem(key) || "";
+  return readLocalStorage(key) || "";
 }
 
 export function setSubjectSyllabusVersion(
@@ -296,7 +689,8 @@ export function setSubjectSyllabusVersion(
   version: string
 ): void {
   const key = `subject_${subjectId}_syllabus_version`;
-  writeLocalStorage(key, version);
+  writeLocalStorage(key, version, false);
+  syncSubjectSyllabusVersionToFirestore(subjectId, version);
 }
 
 export function toggleSubjectTopic(
@@ -315,19 +709,19 @@ export function toggleSubjectTopic(
 export function getSubjectNotes(subjectId: string): string {
   if (typeof window === "undefined") return "";
   const key = `subject_${subjectId}_notes`;
-  return localStorage.getItem(key) || "";
+  return readLocalStorage(key) || "";
 }
 
 export function setSubjectNotes(subjectId: string, notes: string): void {
   const key = `subject_${subjectId}_notes`;
-  writeLocalStorage(key, notes);
+  writeLocalStorage(key, notes, false);
   syncSubjectNotesToFirestore(subjectId, notes);
 }
 
 export function getImportedPlaylists(scopeId: string): ImportedPlaylist[] {
   if (typeof window === "undefined") return [];
   return parseJson<ImportedPlaylist[]>(
-    localStorage.getItem(`imported_playlists_${scopeId}`),
+    readLocalStorage(`imported_playlists_${scopeId}`),
     []
   );
 }
@@ -336,14 +730,21 @@ export function setImportedPlaylists(
   scopeId: string,
   playlists: ImportedPlaylist[]
 ): void {
-  writeLocalStorage(`imported_playlists_${scopeId}`, JSON.stringify(playlists));
-  playlists.forEach((playlist) => syncPlaylistToFirestore(scopeId, playlist));
+  const previousPlaylists = getImportedPlaylists(scopeId);
+  writeLocalStorage(
+    `imported_playlists_${scopeId}`,
+    JSON.stringify(playlists),
+    false
+  );
+  syncPlaylistScopeToFirestore(scopeId, playlists, previousPlaylists).catch(() =>
+    emitOfflineStatus()
+  );
 }
 
 export function getPlaylistCompleted(playlistId: string): string[] {
   if (typeof window === "undefined") return [];
   return parseJson<string[]>(
-    localStorage.getItem(`playlist_progress_${playlistId}`),
+    readLocalStorage(`playlist_progress_${playlistId}`),
     []
   );
 }
@@ -352,7 +753,11 @@ export function setPlaylistCompleted(
   playlistId: string,
   completed: string[]
 ): void {
-  writeLocalStorage(`playlist_progress_${playlistId}`, JSON.stringify(completed));
+  writeLocalStorage(
+    `playlist_progress_${playlistId}`,
+    JSON.stringify(completed),
+    false
+  );
   syncPlaylistCompletionToFirestore(playlistId, completed);
 }
 
@@ -360,7 +765,7 @@ export function getStreakData(): StreakData {
   if (typeof window === "undefined") {
     return { current: 0, lastActive: "", longest: 0 };
   }
-  const stored = localStorage.getItem(KEYS.STREAK_DATA);
+  const stored = readLocalStorage(KEYS.STREAK_DATA);
   if (!stored) {
     const today = new Date().toISOString().split("T")[0];
     const initial: StreakData = { current: 0, lastActive: today, longest: 0 };
@@ -405,7 +810,7 @@ export function updateStreak(): void {
 
 export function getBadgesEarned(): string[] {
   if (typeof window === "undefined") return [];
-  return parseJson<string[]>(localStorage.getItem(KEYS.BADGES_EARNED), []);
+  return parseJson<string[]>(readLocalStorage(KEYS.BADGES_EARNED), []);
 }
 
 export function setBadgesEarned(badges: string[]): void {
@@ -424,7 +829,7 @@ export function earnBadge(badgeId: string): boolean {
 
 export function getActivityLog(): ActivityLog[] {
   if (typeof window === "undefined") return [];
-  return parseJson<ActivityLog[]>(localStorage.getItem(KEYS.ACTIVITY_LOG), []);
+  return parseJson<ActivityLog[]>(readLocalStorage(KEYS.ACTIVITY_LOG), []);
 }
 
 export function addActivityLog(activity: ActivityLog): void {
@@ -438,7 +843,7 @@ export function addActivityLog(activity: ActivityLog): void {
 
 export function getUserName(): string {
   if (typeof window === "undefined") return "Aditya Kumar Shah";
-  return localStorage.getItem(KEYS.USER_NAME) || "Aditya Kumar Shah";
+  return readLocalStorage(KEYS.USER_NAME) || "Aditya Kumar Shah";
 }
 
 export function setUserName(name: string): void {
@@ -448,7 +853,7 @@ export function setUserName(name: string): void {
 export function getUserTagline(): string {
   if (typeof window === "undefined") return "";
   return (
-    localStorage.getItem(KEYS.USER_TAGLINE) ||
+    readLocalStorage(KEYS.USER_TAGLINE) ||
     "Tracking my learning journey - one video, one chapter at a time."
   );
 }
@@ -459,7 +864,7 @@ export function setUserTagline(tagline: string): void {
 
 export function getPlaybackSpeed(): number {
   if (typeof window === "undefined") return 1;
-  return parseFloat(localStorage.getItem(KEYS.PLAYBACK_SPEED) || "1");
+  return parseFloat(readLocalStorage(KEYS.PLAYBACK_SPEED) || "1");
 }
 
 export function setPlaybackSpeed(speed: number): void {
@@ -468,7 +873,7 @@ export function setPlaybackSpeed(speed: number): void {
 
 export function exportProgress(): string {
   if (typeof window === "undefined") return "{}";
-  const data = Object.fromEntries(collectAppLocalStorage());
+  const data = Object.fromEntries(collectAppLocalStorage(activeUid));
   return JSON.stringify(data, null, 2);
 }
 
@@ -494,20 +899,5 @@ export function importProgress(jsonString: string): boolean {
 export function resetAllProgress(): void {
   if (typeof window === "undefined") return;
 
-  Object.values(KEYS).forEach((key) => removeLocalStorage(key));
-
-  const keysToRemove: string[] = [];
-  for (let index = 0; index < localStorage.length; index += 1) {
-    const key = localStorage.key(index);
-    if (
-      key &&
-      (key.startsWith("subject_") ||
-        key.startsWith("imported_playlists_") ||
-        key.startsWith("playlist_progress_"))
-    ) {
-      keysToRemove.push(key);
-    }
-  }
-
-  keysToRemove.forEach((key) => removeLocalStorage(key));
+  collectAppLocalStorage(activeUid).forEach(([key]) => removeLocalStorage(key));
 }
