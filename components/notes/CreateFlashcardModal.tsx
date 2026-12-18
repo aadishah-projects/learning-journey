@@ -1,0 +1,406 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Layers, Sparkles, Tag, X } from "lucide-react";
+import { createFlashcard, parseCloze } from "@/lib/srs";
+import { getFlashcards, setFlashcards } from "@/lib/storage";
+import type { Flashcard, FlashcardType } from "@/lib/types";
+import {
+  useUserSubjects,
+  withSelectedSubjectOption,
+} from "@/lib/useUserSubjects";
+import type { FlashcardDraft } from "@/lib/markdown";
+
+export interface CreateFlashcardModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  initialDraft?: Partial<FlashcardDraft> & { subjectId?: string };
+  editingCard?: Flashcard | null;
+  onCreated?: (card: Flashcard) => void;
+  onSaved?: (card: Flashcard) => void;
+}
+
+function generateCardId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `fc-${crypto.randomUUID()}`;
+  }
+  return `fc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export default function CreateFlashcardModal({
+  isOpen,
+  onClose,
+  initialDraft,
+  editingCard,
+  onCreated,
+  onSaved,
+}: CreateFlashcardModalProps) {
+  const { subjects } = useUserSubjects();
+  const [subjectId, setSubjectId] = useState("general");
+  const [type, setType] = useState<FlashcardType>("qa");
+  const [front, setFront] = useState("");
+  const [back, setBack] = useState("");
+  const [tagsInput, setTagsInput] = useState("");
+  const [sourceNoteId, setSourceNoteId] = useState<string | undefined>(undefined);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (editingCard) {
+      setSubjectId(editingCard.subjectId || "general");
+      setType(editingCard.type);
+      setFront(editingCard.front);
+      setBack(editingCard.back);
+      setTagsInput(editingCard.tags.join(", "));
+      setSourceNoteId(editingCard.sourceNoteId);
+      setError("");
+      return;
+    }
+
+    setSubjectId(initialDraft?.subjectId || "general");
+    setType(initialDraft?.type ?? "qa");
+    setFront(initialDraft?.front ?? "");
+    setBack(initialDraft?.back ?? "");
+    setTagsInput((initialDraft?.tags ?? []).join(", "));
+    setSourceNoteId(initialDraft?.sourceNoteId);
+    setError("");
+  }, [editingCard, initialDraft, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
+  const parsedCloze = useMemo(() => parseCloze(front), [front]);
+
+  if (!isOpen) return null;
+
+  const isEditing = Boolean(editingCard);
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const trimmedFront = front.trim();
+    const trimmedBack = back.trim();
+
+    if (!trimmedFront) {
+      setError(
+        type === "cloze"
+          ? "Enter a Cloze statement containing {{answer}}."
+          : "Enter a question or prompt for the front of the card."
+      );
+      return;
+    }
+
+    if (type === "cloze" && !parsedCloze.hasCloze) {
+      setError(
+        "Cloze cards require at least one valid {{answer}} or {{answer::hint}} token."
+      );
+      return;
+    }
+
+    if (type === "qa" && !trimmedBack) {
+      setError("Enter an answer for the back of the card.");
+      return;
+    }
+
+    const tags = Array.from(
+      new Set(
+        tagsInput
+          .split(",")
+          .map((t) => t.trim())
+          .filter((t) => t.length > 0)
+      )
+    );
+
+    const existing = getFlashcards();
+
+    if (editingCard) {
+      const updated: Flashcard = {
+        ...editingCard,
+        subjectId: subjectId || "general",
+        type,
+        front: trimmedFront,
+        back: trimmedBack,
+        tags,
+        ...(sourceNoteId ? { sourceNoteId } : {}),
+        updatedAt: Date.now(),
+      };
+      const next = existing.map((item) =>
+        item.id === editingCard.id ? updated : item
+      );
+      setFlashcards(next);
+      window.showToast?.("Flashcard updated", "OK");
+      onSaved?.(updated);
+      onClose();
+      return;
+    }
+
+    const newCard = createFlashcard(
+      {
+        id: generateCardId(),
+        subjectId: subjectId || "general",
+        type,
+        front: trimmedFront,
+        back: trimmedBack,
+        tags,
+        sourceNoteId,
+      },
+      Date.now()
+    );
+
+    setFlashcards([newCard, ...existing]);
+    window.showToast?.("Flashcard added to deck", "OK");
+    onCreated?.(newCard);
+    onSaved?.(newCard);
+    onClose();
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-flashcard-title"
+      className="fixed inset-0 z-[75] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div className="surface-card max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl p-6 shadow-2xl shadow-black/40">
+        <div className="flex items-start justify-between gap-4 border-b border-black/10 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="tone-violet flex h-10 w-10 items-center justify-center rounded-xl border">
+              <Layers size={19} />
+            </div>
+            <div>
+              <h2 id="create-flashcard-title" className="text-lg font-bold">
+                {isEditing ? "Edit Flashcard" : "Create Flashcard"}
+              </h2>
+              <p className="text-xs text-[#717269]">
+                {sourceNoteId
+                  ? "Linked to your Notes Vault entry"
+                  : "SM-2 spaced repetition card"}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            aria-label="Close modal"
+            onClick={onClose}
+            className="surface-inset flex h-8 w-8 items-center justify-center rounded-lg text-[#717269] transition hover:opacity-80"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="fc-subject"
+                className="mb-1.5 block text-xs font-semibold text-[#717269]"
+              >
+                Category
+              </label>
+              <select
+                id="fc-subject"
+                value={subjectId}
+                onChange={(event) => setSubjectId(event.target.value)}
+                className="surface-inset w-full rounded-xl px-3 py-2.5 text-sm outline-none transition focus:border-[#7C6FFF]"
+              >
+                {withSelectedSubjectOption(subjects, subjectId).map((track) => (
+                  <option key={track.id} value={track.id}>
+                    {track.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <span className="mb-1.5 block text-xs font-semibold text-[#717269]">
+                Card Mode
+              </span>
+              <div className="surface-inset grid grid-cols-2 gap-2 rounded-xl p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setType("qa");
+                    setError("");
+                  }}
+                  className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                    type === "qa"
+                      ? "bg-[#5B4AD8] text-white shadow-sm"
+                      : "text-[#717269] hover:opacity-80"
+                  }`}
+                >
+                  Q &amp; A
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setType("cloze");
+                    setError("");
+                  }}
+                  className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                    type === "cloze"
+                      ? "bg-[#5B4AD8] text-white shadow-sm"
+                      : "text-[#717269] hover:opacity-80"
+                  }`}
+                >
+                  Cloze {"{{...}}"}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label
+                htmlFor="fc-front"
+                className="block text-xs font-semibold text-[#717269]"
+              >
+                {type === "cloze" ? "Cloze Template" : "Front / Question"}
+              </label>
+              {type === "cloze" && (
+                <span className="text-[11px] text-[#717269]">
+                  Use{" "}
+                  <code className="md-code rounded px-1 py-0.5 font-mono">
+                    {"{{answer}}"}
+                  </code>{" "}
+                  or{" "}
+                  <code className="md-code rounded px-1 py-0.5 font-mono">
+                    {"{{answer::hint}}"}
+                  </code>
+                </span>
+              )}
+            </div>
+            <textarea
+              id="fc-front"
+              value={front}
+              onChange={(event) => {
+                setFront(event.target.value);
+                if (error) setError("");
+              }}
+              rows={3}
+              placeholder={
+                type === "cloze"
+                  ? "e.g., Backpropagation computes gradients using the {{chain rule::calculus}}."
+                  : "e.g., What is the time complexity of Merge Sort in the worst case?"
+              }
+              className="surface-inset w-full resize-y rounded-xl p-3 text-sm leading-6 outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+            />
+          </div>
+
+          {type === "cloze" && (
+            <div className="surface-inset rounded-xl p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="tone-violet inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold">
+                  <Sparkles size={12} />
+                  Live Cloze Preview
+                </span>
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                    parsedCloze.hasCloze ? "tone-emerald" : "tone-amber"
+                  }`}
+                >
+                  {parsedCloze.clozes.length}{" "}
+                  {parsedCloze.clozes.length === 1 ? "blank" : "blanks"}
+                </span>
+              </div>
+              <div className="mt-2.5 space-y-2 text-xs">
+                <div className="surface-card rounded-lg p-2.5">
+                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#717269]">
+                    Masked Prompt
+                  </p>
+                  <p className="leading-5">
+                    {parsedCloze.maskedText || "Type {{term}} above to preview..."}
+                  </p>
+                </div>
+                <div className="surface-card rounded-lg p-2.5">
+                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#717269]">
+                    Revealed Answer
+                  </p>
+                  <p className="leading-5 font-medium">
+                    {parsedCloze.revealedText || "—"}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label
+              htmlFor="fc-back"
+              className="mb-1.5 block text-xs font-semibold text-[#717269]"
+            >
+              {type === "cloze" ? "Extra Notes / Source (Optional)" : "Back / Answer"}
+            </label>
+            <textarea
+              id="fc-back"
+              value={back}
+              onChange={(event) => {
+                setBack(event.target.value);
+                if (error) setError("");
+              }}
+              rows={type === "cloze" ? 2 : 3}
+              placeholder={
+                type === "cloze"
+                  ? "Optional context, formula derivation, or reference..."
+                  : "e.g., O(n log n) because it divides into halves and merges linearly at each level."
+              }
+              className="surface-inset w-full resize-y rounded-xl p-3 text-sm leading-6 outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="fc-tags"
+              className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#717269]"
+            >
+              <Tag size={12} />
+              Tags (comma separated)
+            </label>
+            <input
+              id="fc-tags"
+              type="text"
+              value={tagsInput}
+              onChange={(event) => setTagsInput(event.target.value)}
+              placeholder="e.g., unit-3, algorithms, exam"
+              className="surface-inset w-full rounded-xl px-3 py-2.5 text-sm outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+            />
+          </div>
+
+          {error && (
+            <div className="tone-rose rounded-xl border px-3.5 py-2.5 text-xs font-medium">
+              {error}
+            </div>
+          )}
+
+          <div className="flex flex-col-reverse gap-2.5 border-t border-black/10 pt-4 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="surface-inset rounded-lg px-4 py-2.5 text-sm font-semibold transition hover:opacity-85"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="rounded-lg bg-[#5B4AD8] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
+            >
+              {isEditing ? "Save Changes" : "Save Flashcard"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

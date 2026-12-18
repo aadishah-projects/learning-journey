@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowRight, CloudOff } from "lucide-react";
+import CommandPalette from "./CommandPalette";
 import Sidebar from "./Sidebar";
 import Toast from "./Toast";
 import { useAuth } from "@/contexts/AuthContext";
@@ -57,6 +58,7 @@ export default function ClientLayout({
           {children}
         </main>
       </div>
+      <CommandPalette />
       <Toast />
     </div>
   );

@@ -100,8 +100,8 @@ textarea:focus-visible {
 }
 
 @keyframes page-arrive {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .animate-in {
@@ -217,6 +217,161 @@ html[data-theme="light"] .dashboard [class*="text-[#9AF2CD]"] {
 
 html[data-theme="light"] .dashboard [class*="border-white/"] {
   border-color: rgba(36, 38, 31, 0.12);
+}
+
+:root,
+html[data-theme="light"] {
+  --surface-card: #ffffff;
+  --surface-inset: #f5f3ec;
+  --surface-border: rgba(36, 38, 31, 0.10);
+  --text-primary: #24261f;
+  --text-muted: #717269;
+}
+
+html[data-theme="dark"] {
+  --surface-card: #191c19;
+  --surface-inset: #121412;
+  --surface-border: rgba(238, 237, 231, 0.12);
+  --text-primary: #eeede7;
+  --text-muted: #c0c2b9;
+}
+
+@layer components {
+  .surface-card {
+    background-color: #ffffff;
+    border-width: 1px;
+    border-style: solid;
+    border-color: rgba(36, 38, 31, 0.10);
+    color: #24261f;
+  }
+
+  .surface-inset {
+    background-color: #f5f3ec;
+    border-width: 1px;
+    border-style: solid;
+    border-color: rgba(36, 38, 31, 0.10);
+    color: #24261f;
+  }
+
+  .tone-violet {
+    color: #4c3bb8;
+    background-color: #eeeafd;
+    border-color: rgba(91, 74, 216, 0.28);
+  }
+
+  .tone-emerald {
+    color: #166534;
+    background-color: #ecf7f0;
+    border-color: rgba(22, 101, 52, 0.24);
+  }
+
+  .tone-amber {
+    color: #8c621b;
+    background-color: #f3ecd8;
+    border-color: rgba(140, 98, 27, 0.26);
+  }
+
+  .tone-sky {
+    color: #0369a1;
+    background-color: #e0f2fe;
+    border-color: rgba(3, 105, 161, 0.25);
+  }
+
+  .tone-rose {
+    color: #b91c1c;
+    background-color: #fee2e2;
+    border-color: rgba(185, 28, 28, 0.25);
+  }
+
+  .tone-neutral {
+    color: #57584f;
+    background-color: #f3f1ea;
+    border-color: rgba(36, 38, 31, 0.12);
+  }
+
+  .md-code {
+    color: #8c621b;
+    background-color: #f3ecd8;
+    border: 1px solid rgba(140, 98, 27, 0.20);
+    border-radius: 0.25rem;
+    padding: 0.125rem 0.375rem;
+  }
+
+  .md-wikilink {
+    color: #4c3bb8;
+    background-color: #eeeafd;
+    border: 1px solid rgba(91, 74, 216, 0.26);
+  }
+
+  .md-link {
+    color: #0369a1;
+    text-decoration-color: rgba(3, 105, 161, 0.45);
+  }
+
+  html[data-theme="dark"] .surface-card {
+    background-color: #191c19;
+    border-color: rgba(238, 237, 231, 0.12);
+    color: #eeede7;
+  }
+
+  html[data-theme="dark"] .surface-inset {
+    background-color: #121412;
+    border-color: rgba(238, 237, 231, 0.12);
+    color: #eeede7;
+  }
+
+  html[data-theme="dark"] .tone-violet {
+    color: #c8c2ff;
+    background-color: rgba(124, 111, 255, 0.15);
+    border-color: rgba(124, 111, 255, 0.35);
+  }
+
+  html[data-theme="dark"] .tone-emerald {
+    color: #9af2cd;
+    background-color: rgba(62, 224, 160, 0.12);
+    border-color: rgba(62, 224, 160, 0.32);
+  }
+
+  html[data-theme="dark"] .tone-amber {
+    color: #f9e5b7;
+    background-color: rgba(245, 199, 117, 0.14);
+    border-color: rgba(245, 199, 117, 0.34);
+  }
+
+  html[data-theme="dark"] .tone-sky {
+    color: #aee0ff;
+    background-color: rgba(96, 191, 255, 0.14);
+    border-color: rgba(96, 191, 255, 0.34);
+  }
+
+  html[data-theme="dark"] .tone-rose {
+    color: #ffb4b4;
+    background-color: rgba(255, 124, 124, 0.14);
+    border-color: rgba(255, 124, 124, 0.34);
+  }
+
+  html[data-theme="dark"] .tone-neutral {
+    color: #c0c2b9;
+    background-color: rgba(238, 237, 231, 0.06);
+    border-color: rgba(238, 237, 231, 0.14);
+  }
+
+  html[data-theme="dark"] .md-code {
+    color: #f9e5b7;
+    background-color: rgba(245, 199, 117, 0.12);
+    border-color: rgba(245, 199, 117, 0.25);
+  }
+
+  html[data-theme="dark"] .md-wikilink {
+    color: #c8c2ff;
+    background-color: rgba(124, 111, 255, 0.16);
+    border-color: rgba(124, 111, 255, 0.36);
+  }
+
+  html[data-theme="dark"] .md-link {
+    color: #aee0ff;
+    text-decoration-color: rgba(174, 224, 255, 0.45);
+  }
 }
 
 html[data-theme="dark"] ::-webkit-scrollbar-track {
