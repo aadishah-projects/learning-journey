@@ -194,7 +194,8 @@ A: Go to subject page → "✏️ Edit Topics" → Paste JSON
 ├── app/               # Pages
 │   ├── page.tsx       # Dashboard
 │   ├── deep-learning/ # Video tracker
-│   ├── subjects/      # Subject pages
+│   ├── checklist/     # Study list
+│   ├── tutorial-playlists/ # Imported playlists
 │   └── about/         # About page
 ├── components/        # React components
 ├── lib/               # Utilities & data

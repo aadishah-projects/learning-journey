@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ComponentType } from "react";
+import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   ChevronDown,
@@ -24,10 +25,14 @@ import {
 import {
   addActivityLog,
   getDLProgress,
+  getPlaybackSpeed,
+  getVideoWatchProgress,
   setDLProgress,
   setPlaybackSpeed,
+  setVideoWatchProgress,
   toggleVideo,
 } from "@/lib/storage";
+import type { VideoWatchProgress } from "@/lib/storage";
 import { deepLearningVideos, dayNames } from "@/lib/data/deep-learning";
 
 const dayAccents = [
@@ -41,6 +46,7 @@ const dayAccents = [
 ];
 
 export default function DeepLearningPage() {
+  const router = useRouter();
   const [progress, setProgress] = useState<boolean[][]>([]);
   const [dlProgress, setDlProgress] = useState({
     completed: 0,
@@ -52,6 +58,7 @@ export default function DeepLearningPage() {
   const [hoursWatched, setHoursWatched] = useState(0);
   const [remainingHours, setRemainingHours] = useState(0);
   const [completedDays, setCompletedDays] = useState(0);
+  const [watchProgress, setWatchProgress] = useState<Record<string, VideoWatchProgress>>({});
   const [playerVideo, setPlayerVideo] = useState<
     (PlayerVideo & { dayIndex: number; videoIndex: number }) | null
   >(null);
@@ -73,11 +80,52 @@ export default function DeepLearningPage() {
     setHoursWatched(getHoursWatched(playbackSpeed));
     setRemainingHours(getRemainingHours(playbackSpeed));
     setCompletedDays(getCompletedDays());
+    setWatchProgress(Object.fromEntries(deepLearningVideos.map((video) => {
+      const key = `deep-learning:${video.id}`;
+      return [key, getVideoWatchProgress(key)];
+    })));
   }, []);
 
   useEffect(() => {
     refreshProgress(speed);
   }, [refreshProgress, speed]);
+
+  useEffect(() => {
+    setSpeed(getPlaybackSpeed());
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedId = Number(params.get("play"));
+    if (!params.has("play")) return;
+
+    const video = deepLearningVideos.find((item) => item.id === requestedId);
+    if (video) {
+      const dayIndex = video.day - 1;
+      const videoIndex = (dayVideos[video.day] || []).findIndex((item) => item.id === video.id);
+      if (videoIndex >= 0) {
+        const watchProgressKey = `deep-learning:${video.id}`;
+        setExpandedDay(video.day);
+        setPlayerVideo({
+          title: video.title,
+          duration: `${video.duration}m`,
+          completed: getDLProgress()[dayIndex]?.[videoIndex] || false,
+          videoId: video.videoId,
+          dayIndex,
+          videoIndex,
+          watchProgressKey,
+          resumeAtSeconds: getVideoWatchProgress(watchProgressKey).seconds,
+          youtubeUrl: video.videoId
+            ? undefined
+            : `https://www.youtube.com/results?search_query=${encodeURIComponent(
+                `${video.title} CampusX 100 Days of Deep Learning`
+              )}`,
+        });
+      }
+    }
+
+    router.replace("/deep-learning", { scroll: false });
+  }, [dayVideos, router]);
 
   const toggleVideoHandler = (dayIndex: number, videoIndex: number) => {
     const nextProgress = progress.map((day) => [...day]);
@@ -141,6 +189,11 @@ export default function DeepLearningPage() {
     setPlaybackSpeed(nextSpeed);
   };
 
+  const saveWatchProgress = (key: string, seconds: number, duration: number) => {
+    setVideoWatchProgress(key, seconds, duration);
+    setWatchProgress((current) => ({ ...current, [key]: { seconds, duration } }));
+  };
+
   const markPlayerVideoComplete = () => {
     if (!playerVideo || playerVideo.completed) return;
     toggleVideoHandler(playerVideo.dayIndex, playerVideo.videoIndex);
@@ -151,7 +204,7 @@ export default function DeepLearningPage() {
 
   if (progress.length === 0) {
     return (
-      <div className="mx-auto max-w-5xl rounded-2xl border border-white/10 bg-[#151515]/85 p-8 text-center text-[#A7A7A7]">
+      <div className="mx-auto max-w-5xl rounded-2xl border border-black/10 bg-white/85 p-8 text-center text-[#717269]">
         Loading tracker...
       </div>
     );
@@ -159,23 +212,15 @@ export default function DeepLearningPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <section className="rounded-2xl border border-white/10 bg-[#151515]/90 p-6 shadow-2xl shadow-black/20 sm:p-8">
+      <section className="rounded-2xl border border-black/10 bg-white/90 p-6 shadow-2xl shadow-black/20 sm:p-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#7C6FFF]/30 bg-[#7C6FFF]/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#B8B1FF]">
-              <BrainMark />
-              CampusX playlist
-            </div>
-            <h1 className="mt-5 font-mono text-4xl font-black leading-tight text-white sm:text-5xl">
+            <h1 className="text-4xl font-semibold leading-tight tracking-tight text-[#24261F] sm:text-5xl">
               100 Days of Deep Learning
             </h1>
-            <p className="mt-3 text-base leading-7 text-[#D2D2D2]">
-              84 videos, roughly 44 hours, organized into seven heavy study
-              days. Check off work as it actually gets done.
-            </p>
           </div>
 
-          <div className="w-full rounded-xl border border-white/10 bg-black/25 p-4 lg:w-80">
+          <div className="w-full rounded-xl border border-black/10 bg-[#F5F3EC] p-4 lg:w-80">
             <ProgressBar
               completed={dlProgress.completed}
               total={dlProgress.total}
@@ -218,30 +263,27 @@ export default function DeepLearningPage() {
         />
       </section>
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#151515]/80 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <section className="flex flex-col gap-3 rounded-2xl border border-black/10 bg-white/80 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-black/25 text-[#A7A7A7]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black/10 bg-[#F5F3EC] text-[#717269]">
             <Gauge size={19} />
           </div>
           <div>
-            <p className="font-mono text-sm font-bold text-white">
+            <p className="text-sm font-semibold text-[#24261F]">
               Playback speed
-            </p>
-            <p className="text-xs text-[#A7A7A7]">
-              Time remaining updates instantly.
             </p>
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-black/25 p-1">
+        <div className="grid grid-cols-3 gap-2 rounded-xl border border-black/10 bg-[#F5F3EC] p-1">
           {[1, 1.25, 1.5].map((item) => (
             <button
               key={item}
               type="button"
               onClick={() => handleSpeedChange(item)}
-              className={`rounded-lg px-4 py-2 font-mono text-sm font-semibold transition ${
+              className={`rounded-lg px-4 py-2 text-sm font-semibold tabular-nums transition ${
                 speed === item
-                  ? "bg-[#7C6FFF] text-white shadow-lg shadow-[#7C6FFF]/20"
-                  : "text-[#A7A7A7] hover:bg-white/[0.05] hover:text-white"
+                  ? "bg-[#5B4AD8] text-white shadow-lg shadow-[#7C6FFF]/20"
+                  : "text-[#717269] hover:bg-black/[0.04] hover:text-[#24261F]"
               }`}
             >
               {item}x
@@ -250,15 +292,8 @@ export default function DeepLearningPage() {
         </div>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#151515]/80 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="font-mono text-xl font-black text-white">
-            Days and lessons
-          </h2>
-          <p className="mt-1 text-sm text-[#A7A7A7]">
-            Cross out a day when it is cleared, or expand it to mark lessons.
-          </p>
-        </div>
+      <section className="flex flex-col gap-3 rounded-2xl border border-black/10 bg-white/80 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-xl font-semibold text-[#24261F]">Days and lessons</h2>
       </section>
 
       <section className="space-y-4">
@@ -278,20 +313,20 @@ export default function DeepLearningPage() {
             <article
               id={`day-${day}`}
               key={day}
-              className={`overflow-hidden rounded-2xl border bg-[#151515]/85 transition ${
+              className={`overflow-hidden rounded-2xl border bg-white/85 transition ${
                 complete
                   ? "border-[#3EE0A0]/35 shadow-lg shadow-[#3EE0A0]/5"
-                  : "border-white/10"
+                  : "border-black/10"
               }`}
             >
-              <div className="flex flex-col gap-4 p-4 transition hover:bg-white/[0.03] sm:flex-row sm:items-center sm:justify-between sm:p-5">
+              <div className="flex flex-col gap-4 p-4 transition hover:bg-black/[0.02] sm:flex-row sm:items-center sm:justify-between sm:p-5">
                 <button
                   type="button"
                   onClick={() => setExpandedDay(isExpanded ? 0 : day)}
                   className="flex min-w-0 flex-1 items-center gap-4 text-left"
                 >
                   <div
-                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border font-mono text-lg font-black"
+                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border text-lg font-semibold tabular-nums"
                     style={{
                       borderColor: `${accent}55`,
                       backgroundColor: `${accent}18`,
@@ -303,21 +338,21 @@ export default function DeepLearningPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2
-                        className={`font-mono text-lg font-black ${
+                        className={`text-lg font-semibold ${
                           complete
-                            ? "text-[#8A8A8A] line-through"
-                            : "text-white"
+                            ? "text-[#85867D] line-through"
+                            : "text-[#24261F]"
                         }`}
                       >
                         Day {day}: {dayNames[day - 1]}
                       </h2>
                       {complete && (
-                        <span className="rounded-full border border-[#3EE0A0]/35 bg-[#3EE0A0]/10 px-2 py-1 text-xs font-semibold text-[#9AF2CD]">
+                        <span className="rounded-full border border-[#3EE0A0]/35 bg-[#3EE0A0]/10 px-2 py-1 text-xs font-semibold text-[#24724E]">
                           Complete
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-sm text-[#A7A7A7]">
+                    <p className="mt-1 text-sm text-[#717269]">
                       {completedCount}/{videos.length} videos complete
                     </p>
                   </div>
@@ -345,8 +380,8 @@ export default function DeepLearningPage() {
                     onClick={() => handleMarkDay(day - 1)}
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition ${
                       complete
-                        ? "border-[#3EE0A0]/50 bg-[#3EE0A0]/15 text-[#3EE0A0]"
-                        : "border-white/15 bg-black/25 text-[#696969] hover:border-[#3EE0A0]/50 hover:text-[#3EE0A0]"
+                        ? "border-[#3EE0A0]/50 bg-[#3EE0A0]/15 text-[#23754F]"
+                        : "border-black/15 bg-[#F5F3EC] text-[#92938B] hover:border-[#3EE0A0]/50 hover:text-[#23754F]"
                     }`}
                   >
                     <CheckCircle2 size={18} />
@@ -355,7 +390,7 @@ export default function DeepLearningPage() {
                     type="button"
                     aria-label="Toggle day lessons"
                     onClick={() => setExpandedDay(isExpanded ? 0 : day)}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#A7A7A7] transition hover:bg-white/[0.05] hover:text-white"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#717269] transition hover:bg-black/[0.04] hover:text-[#24261F]"
                   >
                     <ChevronDown
                       size={22}
@@ -366,17 +401,21 @@ export default function DeepLearningPage() {
               </div>
 
               {isExpanded && (
-                <div className="border-t border-white/10 p-3 sm:p-5">
+                <div className="border-t border-black/10 p-3 sm:p-5">
                   <div className="space-y-2">
                     {videos.map((video, index) => {
                       const done = dayProgress[index] || false;
+                      const watchKey = `deep-learning:${video.id}`;
+                      const watched = watchProgress[watchKey]?.seconds || 0;
+                      const durationSeconds = watchProgress[watchKey]?.duration || video.duration * 60;
+                      const watchPercent = durationSeconds > 0 ? Math.min(100, watched / durationSeconds * 100) : 0;
                       return (
                         <div
                           key={video.id}
                           className={`group flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${
                             done
                               ? "border-[#3EE0A0]/25 bg-[#3EE0A0]/10"
-                              : "border-white/10 bg-black/20 hover:border-white/20 hover:bg-white/[0.04]"
+                              : "border-black/10 bg-[#F5F3EC] hover:border-black/15 hover:bg-black/[0.03]"
                           }`}
                         >
                           <input
@@ -391,13 +430,13 @@ export default function DeepLearningPage() {
                             aria-label={done ? "Mark video incomplete" : "Mark video complete"}
                             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition ${
                               done
-                                ? "border-[#3EE0A0]/50 bg-[#3EE0A0]/15 text-[#3EE0A0]"
-                                : "border-white/15 bg-black/25 text-[#696969] group-hover:text-white"
+                                ? "border-[#3EE0A0]/50 bg-[#3EE0A0]/15 text-[#23754F]"
+                                : "border-black/15 bg-[#F5F3EC] text-[#92938B] group-hover:text-[#24261F]"
                             }`}
                           >
                             {done ? <CheckCircle2 size={18} /> : <PlayCircle size={17} />}
                           </button>
-                          <span className="min-w-0 flex-1">
+                          <div className="min-w-0 flex-1">
                             <button
                               type="button"
                               onClick={() =>
@@ -408,6 +447,8 @@ export default function DeepLearningPage() {
                                   videoId: video.videoId,
                                   dayIndex: day - 1,
                                   videoIndex: index,
+                                  watchProgressKey: watchKey,
+                                  resumeAtSeconds: watched,
                                   youtubeUrl: video.videoId
                                     ? undefined
                                     : `https://www.youtube.com/results?search_query=${encodeURIComponent(
@@ -415,16 +456,24 @@ export default function DeepLearningPage() {
                                       )}`,
                                 })
                               }
-                              className={`block w-full text-left text-sm font-medium leading-6 transition hover:text-white ${
+                              className={`block w-full text-left text-sm font-medium leading-6 transition hover:text-[#24261F] ${
                                 done
-                                  ? "text-[#8A8A8A] line-through"
-                                  : "text-[#F0F0F0]"
+                                  ? "text-[#85867D] line-through"
+                                  : "text-[#24261F]"
                               }`}
                             >
                               {video.title}
                             </button>
-                          </span>
-                          <span className="shrink-0 rounded-full border border-white/10 px-2 py-1 font-mono text-xs text-[#A7A7A7]">
+                            {!done && (
+                              <div className="mt-2 flex items-center gap-2">
+                                <div className="h-1 min-w-12 flex-1 overflow-hidden rounded-full bg-black/10">
+                                  <div className="h-full rounded-full bg-[#5B4AD8] transition-[width] duration-500" style={{ width: `${watchPercent}%` }} />
+                                </div>
+                                <span className="shrink-0 text-[10px] tabular-nums text-[#85867D]">{formatWatchTime(watched)} / {formatWatchTime(durationSeconds)}</span>
+                              </div>
+                            )}
+                          </div>
+                          <span className="shrink-0 rounded-full border border-black/10 px-2 py-1 text-xs tabular-nums text-[#717269]">
                             {video.duration}m
                           </span>
                         </div>
@@ -441,9 +490,6 @@ export default function DeepLearningPage() {
                         color: "#D7D7D7",
                       }}
                     >
-                      <p className="mb-1 font-mono text-xs font-bold uppercase tracking-[0.18em]" style={{ color: accent }}>
-                        Study note
-                      </p>
                       {videos[0].tip}
                     </div>
                   )}
@@ -458,13 +504,19 @@ export default function DeepLearningPage() {
         video={playerVideo}
         onClose={() => setPlayerVideo(null)}
         onMarkComplete={markPlayerVideoComplete}
+        playbackSpeed={speed}
+        onPlaybackSpeedChange={handleSpeedChange}
+        onWatchProgress={saveWatchProgress}
       />
     </div>
   );
 }
 
-function BrainMark() {
-  return <span className="h-2 w-2 rounded-full bg-[#7C6FFF] shadow-[0_0_16px_#7C6FFF]" />;
+function formatWatchTime(seconds: number): string {
+  const total = Math.floor(Math.max(0, seconds));
+  const minutes = Math.floor(total / 60);
+  const remainingSeconds = total % 60;
+  return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
 }
 
 interface StatCardProps {
@@ -477,7 +529,7 @@ interface StatCardProps {
 
 function StatCard({ label, value, suffix, Icon, tone }: StatCardProps) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#151515]/85 p-4">
+    <div className="rounded-2xl border border-black/10 bg-white/85 p-4">
       <div
         className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl border"
         style={{
@@ -488,12 +540,12 @@ function StatCard({ label, value, suffix, Icon, tone }: StatCardProps) {
       >
         <Icon size={20} />
       </div>
-      <p className="text-xs uppercase tracking-[0.18em] text-[#8A8A8A]">
+      <p className="text-sm text-[#85867D]">
         {label}
       </p>
       <div className="mt-3 flex items-end gap-1">
-        <span className="font-mono text-3xl font-black text-white">{value}</span>
-        <span className="pb-1 text-sm text-[#A7A7A7]">{suffix}</span>
+        <span className="text-3xl font-semibold tabular-nums text-[#24261F]">{value}</span>
+        <span className="pb-1 text-sm text-[#717269]">{suffix}</span>
       </div>
     </div>
   );

@@ -38,7 +38,7 @@ export default function ClientLayout({
 
   if (auth.migrationPromptOpen) {
     return (
-      <div className="min-h-screen bg-[#0D0D0D] text-[#F0F0F0]">
+      <div className="min-h-screen bg-transparent text-[#24261F]">
         <MigrationPrompt />
         <Toast />
       </div>
@@ -46,7 +46,7 @@ export default function ClientLayout({
   }
 
   return (
-    <div className="min-h-screen bg-[#0D0D0D] text-[#F0F0F0]">
+    <div className="min-h-screen bg-transparent text-[#24261F]">
       <OfflineBanner />
       <Sidebar />
       <div className="app-main">
@@ -64,8 +64,8 @@ export default function ClientLayout({
 
 function FullScreenSpinner() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0D0D0D] text-white">
-      <div className="h-12 w-12 animate-spin rounded-full border-2 border-[#2A2A2A] border-t-[#7C6FFF]" />
+    <div className="flex min-h-screen items-center justify-center bg-[#F6F4ED] text-[#24261F]">
+      <div className="h-12 w-12 animate-spin rounded-full border-2 border-black/10 border-t-[#7C6FFF]" />
     </div>
   );
 }
@@ -92,21 +92,21 @@ function LoginScreen() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0D0D0D] px-4 text-white">
-      <div className="w-full max-w-md rounded-2xl border border-[#2A2A2A] bg-[#141414] p-8 text-center shadow-2xl shadow-black/30">
-        <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-xl border border-[#7C6FFF]/40 bg-[#7C6FFF]/15 font-mono text-xl font-black text-[#B8B1FF] shadow-lg shadow-[#7C6FFF]/15">
+    <div className="flex min-h-screen items-center justify-center bg-[#F6F4ED] px-4 text-[#24261F]">
+      <div className="w-full max-w-md rounded-2xl border border-black/10 bg-white p-8 text-center shadow-2xl shadow-black/30">
+        <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-xl border border-[#7C6FFF]/40 bg-[#7C6FFF]/15 text-xl font-semibold text-[#5B4AD8]">
           LJ
         </div>
-        <h1 className="font-mono text-3xl font-black text-white">
+        <h1 className="text-3xl font-semibold tracking-tight text-[#24261F]">
           Learning Journey
         </h1>
-        <p className="mt-3 text-sm leading-6 text-[#A7A7A7]">
-          Sign in to sync your videos, subjects, notes, badges, and settings
+        <p className="mt-3 text-sm leading-6 text-[#717269]">
+          Sign in to sync your videos, notes, badges, and settings
           across devices.
         </p>
 
         {!authReady && (
-          <div className="mt-6 rounded-xl border border-[#F5C775]/25 bg-[#F5C775]/10 p-3 text-left text-sm leading-6 text-[#F9E5B7]">
+          <div className="mt-6 rounded-xl border border-[#F5C775]/25 bg-[#F5C775]/10 p-3 text-left text-sm leading-6 text-[#8C621B]">
             Firebase env vars are not configured yet. Add the values from
             `.env.example` to `.env.local` before signing in.
           </div>
@@ -122,7 +122,7 @@ function LoginScreen() {
           type="button"
           onClick={handleSignIn}
           disabled={!authReady || signingIn}
-          className="mt-7 inline-flex w-full items-center justify-center gap-3 rounded-lg bg-[#7C6FFF] px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-[#7C6FFF]/20 transition hover:bg-[#6B5EF4] disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-7 inline-flex w-full items-center justify-center gap-3 rounded-lg bg-[#5B4AD8] px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-[#7C6FFF]/20 transition hover:bg-[#4939C3] disabled:cursor-not-allowed disabled:opacity-60"
         >
           <GoogleGlyph />
           {signingIn ? "Opening Google..." : "Continue with Google"}
@@ -131,14 +131,14 @@ function LoginScreen() {
         <button
           type="button"
           onClick={continueAsGuest}
-          className="mt-3 inline-flex w-full items-center justify-center gap-3 rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-semibold text-white transition hover:border-[#3EE0A0]/50 hover:bg-[#3EE0A0]/10"
+          className="mt-3 inline-flex w-full items-center justify-center gap-3 rounded-lg border border-black/10 bg-black/[0.03] px-4 py-3 text-sm font-semibold text-[#24261F] transition hover:border-[#3EE0A0]/50 hover:bg-[#3EE0A0]/10"
         >
           <CloudOff size={18} />
           Continue locally
           <ArrowRight size={17} />
         </button>
 
-        <p className="mt-4 text-xs leading-5 text-[#7A7A7A]">
+        <p className="mt-4 text-xs leading-5 text-[#85867D]">
           Local mode keeps progress in this browser. Google sign-in can be
           enabled later from settings.
         </p>
@@ -209,7 +209,7 @@ function OfflineBanner() {
       : "Sync paused. Progress is saved locally.";
 
   return (
-    <div className="fixed left-0 right-0 top-0 z-40 border-b border-[#F5C775]/25 bg-[#1A1A1A] px-4 py-2 text-center text-sm text-[#F9E5B7] shadow-xl shadow-black/30">
+    <div className="fixed left-0 right-0 top-0 z-40 border-b border-[#F5C775]/25 bg-[#F8F7F2] px-4 py-2 text-center text-sm text-[#8C621B] shadow-xl shadow-black/30">
       {message}
     </div>
   );
@@ -233,19 +233,19 @@ function MigrationPrompt() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-2xl border border-[#2A2A2A] bg-[#141414] p-6 shadow-2xl shadow-black/40">
-        <h2 className="font-mono text-xl font-black text-white">
+      <div className="w-full max-w-md rounded-2xl border border-black/10 bg-white p-6 shadow-2xl shadow-black/40">
+        <h2 className="text-xl font-semibold text-[#24261F]">
           We found local progress
         </h2>
-        <p className="mt-3 text-sm leading-6 text-[#A7A7A7]">
-          Migrate it to your Google account so videos, playlists, subjects, and
+        <p className="mt-3 text-sm leading-6 text-[#717269]">
+          Migrate it to your Google account so videos, playlists, and
           settings can sync through your private cloud profile.
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={dismissMigrationPrompt}
-            className="rounded-lg border border-[#2A2A2A] bg-[#1A1A1A] px-4 py-2 text-sm font-semibold text-white transition hover:border-white/20"
+            className="rounded-lg border border-black/10 bg-[#F8F7F2] px-4 py-2 text-sm font-semibold text-[#24261F] transition hover:border-black/15"
           >
             Start fresh
           </button>
@@ -253,7 +253,7 @@ function MigrationPrompt() {
             type="button"
             onClick={handleMigrate}
             disabled={migrating}
-            className="rounded-lg bg-[#7C6FFF] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#6B5EF4] disabled:opacity-60"
+            className="rounded-lg bg-[#5B4AD8] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4939C3] disabled:opacity-60"
           >
             {migrating ? "Migrating..." : "Yes, migrate"}
           </button>

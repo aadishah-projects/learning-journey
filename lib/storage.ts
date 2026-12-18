@@ -43,6 +43,24 @@ export interface ImportedPlaylist {
   playlistTitle: string;
   videos: ImportedPlaylistVideo[];
   addedAt: number;
+  favorite?: boolean;
+  separatePage?: boolean;
+}
+
+export interface ChecklistItem {
+  id: string;
+  title: string;
+  description?: string;
+  kind: "task" | "read";
+  completed: boolean;
+  resourceUrl?: string;
+  attachmentId?: string;
+  createdAt: number;
+}
+
+export interface VideoWatchProgress {
+  seconds: number;
+  duration: number;
 }
 
 const KEYS = {
@@ -57,12 +75,14 @@ const KEYS = {
   USER_TWITTER: "user_twitter",
   THEME: "theme",
   PLAYBACK_SPEED: "playback_speed",
+  CHECKLIST: "learning_checklist",
 };
 
 const MIRRORED_PREFIXES = [
   "subject_",
   "imported_playlists_",
   "playlist_progress_",
+  "video_watch_progress_",
 ];
 
 const SUBJECT_KEY_PATTERN = /^subject_(.+)_(progress|notes|syllabus_version)$/;
@@ -367,6 +387,8 @@ function normalizeRemotePlaylist(
         )
     ),
     addedAt: typeof data.addedAt === "number" ? data.addedAt : Date.now(),
+    ...(data.favorite ? { favorite: true } : {}),
+    ...(data.separatePage ? { separatePage: true } : {}),
   };
 }
 
@@ -739,6 +761,9 @@ export function setImportedPlaylists(
   syncPlaylistScopeToFirestore(scopeId, playlists, previousPlaylists).catch(() =>
     emitOfflineStatus()
   );
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("learning-playlists-changed"));
+  }
 }
 
 export function getPlaylistCompleted(playlistId: string): string[] {
@@ -759,6 +784,51 @@ export function setPlaylistCompleted(
     false
   );
   syncPlaylistCompletionToFirestore(playlistId, completed);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("learning-playlist-progress-changed"));
+  }
+}
+
+export function getVideoWatchProgress(videoKey: string): VideoWatchProgress {
+  const saved = parseJson<VideoWatchProgress | null>(
+    readLocalStorage(`video_watch_progress_${encodeURIComponent(videoKey)}`),
+    null
+  );
+  if (!saved || !Number.isFinite(saved.seconds) || !Number.isFinite(saved.duration)) {
+    return { seconds: 0, duration: 0 };
+  }
+  return {
+    seconds: Math.max(0, saved.seconds),
+    duration: Math.max(0, saved.duration),
+  };
+}
+
+export function setVideoWatchProgress(
+  videoKey: string,
+  seconds: number,
+  duration: number
+): void {
+  if (!Number.isFinite(seconds) || !Number.isFinite(duration) || duration <= 0) return;
+  const progress = {
+    seconds: Math.max(0, Math.min(seconds, duration)),
+    duration,
+  };
+  writeLocalStorage(
+    `video_watch_progress_${encodeURIComponent(videoKey)}`,
+    JSON.stringify(progress)
+  );
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("learning-video-watch-progress-changed"));
+  }
+}
+
+export function getChecklistItems(): ChecklistItem[] {
+  if (typeof window === "undefined") return [];
+  return parseJson<ChecklistItem[]>(readLocalStorage(KEYS.CHECKLIST), []);
+}
+
+export function setChecklistItems(items: ChecklistItem[]): void {
+  writeLocalStorage(KEYS.CHECKLIST, JSON.stringify(items));
 }
 
 export function getStreakData(): StreakData {

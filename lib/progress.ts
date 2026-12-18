@@ -1,11 +1,9 @@
 import {
   earnBadge,
   getDLProgress,
-  getSubjectProgress,
   updateStreak,
 } from "./storage";
 import { deepLearningVideos } from "./data/deep-learning";
-import { subjects, defaultTopics } from "./data/subjects";
 
 export function calculateDLProgress(): {
   completed: number;
@@ -16,68 +14,6 @@ export function calculateDLProgress(): {
   const completed = progress.flat().filter((v) => v).length;
   const total = deepLearningVideos.length;
   return { completed, total, percentage: Math.round((completed / total) * 100) };
-}
-
-export function calculateSubjectProgress(subjectId: string): {
-  completed: number;
-  total: number;
-  percentage: number;
-} {
-  const progress = getSubjectProgress(subjectId);
-  const defaultTopicData = defaultTopics[subjectId];
-
-  if (progress.units.length === 0) {
-    if (!defaultTopicData) {
-      return { completed: 0, total: 0, percentage: 0 };
-    }
-
-    const total = defaultTopicData.reduce(
-      (sum, unit) => sum + unit.topics.length,
-      0
-    );
-    return { completed: 0, total, percentage: 0 };
-  }
-
-  let completed = 0;
-  let total = 0;
-
-  progress.units.forEach((unit) => {
-    total += unit.topics.length;
-    completed += unit.topics.filter((v) => v).length;
-  });
-
-  return {
-    completed,
-    total,
-    percentage: total > 0 ? Math.round((completed / total) * 100) : 0,
-  };
-}
-
-export function calculateTotalProgress(): {
-  dlPercentage: number;
-  subjectPercentage: number;
-  overallPercentage: number;
-} {
-  const dlProgress = calculateDLProgress();
-  const dlPercentage = dlProgress.percentage;
-
-  let totalSubjectTopics = 0;
-  let completedSubjectTopics = 0;
-
-  subjects.forEach((subject) => {
-    const subjectProgress = calculateSubjectProgress(subject.id);
-    totalSubjectTopics += subjectProgress.total;
-    completedSubjectTopics += subjectProgress.completed;
-  });
-
-  const subjectPercentage =
-    totalSubjectTopics > 0
-      ? Math.round((completedSubjectTopics / totalSubjectTopics) * 100)
-      : 0;
-
-  const overallPercentage = Math.round((dlPercentage + subjectPercentage) / 2);
-
-  return { dlPercentage, subjectPercentage, overallPercentage };
 }
 
 export function getHoursWatched(speed: number = 1): number {
@@ -134,11 +70,10 @@ export function getCompletedDays(): number {
 export function checkAndAwardBadges(): string[] {
   const awardedBadges: string[] = [];
   const dlProgress = calculateDLProgress();
-  const totalProgress = calculateTotalProgress();
   const progress = getDLProgress();
 
   // First step
-  if (dlProgress.completed > 0 || totalProgress.subjectPercentage > 0) {
+  if (dlProgress.completed > 0) {
     if (earnBadge("first")) {
       awardedBadges.push("first");
     }
@@ -199,34 +134,6 @@ export function checkAndAwardBadges(): string[] {
   if (dlProgress.completed === 84) {
     if (earnBadge("deep_learner")) {
       awardedBadges.push("deep_learner");
-    }
-  }
-
-  // Subject starter
-  if (totalProgress.subjectPercentage > 0) {
-    if (earnBadge("subj_start")) {
-      awardedBadges.push("subj_start");
-    }
-  }
-
-  // Scholar - 50% of subjects
-  if (totalProgress.subjectPercentage >= 50) {
-    if (earnBadge("scholar")) {
-      awardedBadges.push("scholar");
-    }
-  }
-
-  // Bachelor - All subjects complete
-  if (totalProgress.subjectPercentage === 100) {
-    if (earnBadge("bachelor")) {
-      awardedBadges.push("bachelor");
-    }
-  }
-
-  // Completionist
-  if (dlProgress.percentage === 100 && totalProgress.subjectPercentage === 100) {
-    if (earnBadge("completionist")) {
-      awardedBadges.push("completionist");
     }
   }
 

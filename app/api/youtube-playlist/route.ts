@@ -38,8 +38,11 @@ export async function POST(request: Request) {
     const apiKey = process.env.YOUTUBE_API_KEY;
     if (!apiKey) {
       return Response.json(
-        { error: "YOUTUBE_API_KEY is not configured." },
-        { status: 500 }
+        {
+          error:
+            "Playlist import needs a YouTube Data API key. Add YOUTUBE_API_KEY to .env.local, then restart the dev server.",
+        },
+        { status: 503 }
       );
     }
 

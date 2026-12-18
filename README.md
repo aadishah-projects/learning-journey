@@ -105,7 +105,7 @@ Subject page → "✏️ Edit Topics" → Paste JSON:
 - ✅ Export/Import backups
 - ✅ Mobile responsive
 - ✅ Works offline
-- ✅ Dark mode (academic-hacker aesthetic)
+- ✅ Dark and light themes
 
 ## Project Structure
 
@@ -113,7 +113,8 @@ Subject page → "✏️ Edit Topics" → Paste JSON:
 app/
   ├── page.tsx              # Dashboard
   ├── deep-learning/        # Video tracker
-  ├── subjects/             # Subject pages
+  ├── checklist/            # Study list
+  ├── tutorial-playlists/   # Imported playlists
   └── about/                # About page
 
 lib/

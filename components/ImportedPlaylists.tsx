@@ -1,19 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import {
-  CheckCircle2,
-  ChevronDown,
-  Link as LinkIcon,
-  PlayCircle,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
+import Link from "next/link";
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, CheckCircle2, ListVideo, LoaderCircle, Plus, Search, Trash2, X } from "lucide-react";
 import ProgressBar from "@/components/ProgressBar";
-import VideoPlayerModal, { type PlayerVideo } from "@/components/VideoPlayerModal";
 import {
-  addActivityLog,
   getImportedPlaylists,
   getPlaylistCompleted,
   setImportedPlaylists,
@@ -25,49 +17,95 @@ interface ImportedPlaylistsProps {
   scopeId: string;
   accentColor?: string;
   title?: string;
-  description?: string;
   buttonLabel?: string;
   emptyTitle?: string;
-  emptyDescription?: string;
 }
 
 export default function ImportedPlaylists({
   scopeId,
   accentColor = "#7C6FFF",
   title = "Tutorial playlists",
-  description = "Import YouTube playlists and track them beside the main checklist.",
-  buttonLabel = "Add Tutorial Playlist",
-  emptyTitle = "No playlists yet",
-  emptyDescription = "Import a YouTube playlist to start tracking tutorial videos here.",
+  buttonLabel = "Add playlist",
+  emptyTitle = "Nothing in your library yet",
 }: ImportedPlaylistsProps) {
   const [playlists, setPlaylists] = useState<ImportedPlaylist[]>([]);
   const [completedMap, setCompletedMap] = useState<Record<string, string[]>>({});
-  const [expandedId, setExpandedId] = useState("");
   const [importOpen, setImportOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const [playlistUrl, setPlaylistUrl] = useState("");
   const [importing, setImporting] = useState(false);
-  const [playerVideo, setPlayerVideo] = useState<
-    (PlayerVideo & { playlistId: string; videoId: string }) | null
-  >(null);
+  const [ready, setReady] = useState(false);
+  const [holdingId, setHoldingId] = useState("");
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const saved = getImportedPlaylists(scopeId);
     setPlaylists(saved);
-    setExpandedId(saved[0]?.playlistId || "");
-    setCompletedMap(
-      Object.fromEntries(
-        saved.map((playlist) => [
-          playlist.playlistId,
-          getPlaylistCompleted(playlist.playlistId),
-        ])
-      )
-    );
+    const refreshProgress = () => setCompletedMap(Object.fromEntries(
+      getImportedPlaylists(scopeId).map((playlist) => [
+        playlist.playlistId,
+        getPlaylistCompleted(playlist.playlistId),
+      ])
+    ));
+    refreshProgress();
+    window.addEventListener("learning-playlist-progress-changed", refreshProgress);
+    window.addEventListener("storage", refreshProgress);
+    setReady(true);
+    return () => {
+      window.removeEventListener("learning-playlist-progress-changed", refreshProgress);
+      window.removeEventListener("storage", refreshProgress);
+    };
   }, [scopeId]);
+
+  const visiblePlaylists = useMemo(() => playlists.filter((playlist) =>
+    playlist.playlistTitle.toLowerCase().includes(search.trim().toLowerCase())
+  ), [playlists, search]);
+  const completedPlaylists = visiblePlaylists.filter((playlist) => isPlaylistComplete(playlist, completedMap));
+  const separatePagePlaylists = visiblePlaylists.filter((playlist) =>
+    playlist.separatePage && !isPlaylistComplete(playlist, completedMap)
+  );
+  const pendingPlaylists = visiblePlaylists.filter((playlist) =>
+    !playlist.separatePage && !isPlaylistComplete(playlist, completedMap)
+  );
+
+  const stopHold = () => {
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    holdTimer.current = null;
+    setHoldingId("");
+  };
+
+  const removePlaylist = (playlistId: string) => {
+    const next = playlists.filter((playlist) => playlist.playlistId !== playlistId);
+    setPlaylists(next);
+    setImportedPlaylists(scopeId, next);
+    setPlaylistCompleted(playlistId, []);
+    setCompletedMap((current) => {
+      const result = { ...current };
+      delete result[playlistId];
+      return result;
+    });
+    window.showToast?.("Playlist removed", "OK");
+  };
+
+  const startHold = (playlistId: string) => {
+    stopHold();
+    setHoldingId(playlistId);
+    holdTimer.current = setTimeout(() => removePlaylist(playlistId), 1100);
+  };
+
+  const toggleSeparatePage = (playlistId: string) => {
+    const next = playlists.map((playlist) => playlist.playlistId === playlistId
+      ? { ...playlist, separatePage: !playlist.separatePage }
+      : playlist
+    );
+    setPlaylists(next);
+    setImportedPlaylists(scopeId, next);
+  };
 
   const importPlaylist = async () => {
     if (!playlistUrl.trim()) return;
     setImporting(true);
-
     try {
       const response = await fetch("/api/youtube-playlist", {
         method: "POST",
@@ -75,331 +113,171 @@ export default function ImportedPlaylists({
         body: JSON.stringify({ playlistUrl }),
       });
       const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Playlist import failed.");
 
-      if (!response.ok) {
-        throw new Error(data.error || "Playlist import failed.");
-      }
-
-      const nextPlaylist: ImportedPlaylist = {
+      const imported: ImportedPlaylist = {
         playlistId: data.playlistId,
         playlistTitle: data.playlistTitle,
         videos: data.videos,
         addedAt: Date.now(),
+        separatePage: false,
       };
-      const withoutDuplicate = playlists.filter(
-        (playlist) => playlist.playlistId !== nextPlaylist.playlistId
-      );
-      const nextPlaylists = [...withoutDuplicate, nextPlaylist];
-      setPlaylists(nextPlaylists);
-      setImportedPlaylists(scopeId, nextPlaylists);
-      setCompletedMap((current) => ({
-        ...current,
-        [nextPlaylist.playlistId]: current[nextPlaylist.playlistId] || [],
-      }));
-      setExpandedId(nextPlaylist.playlistId);
+      const next = [...playlists.filter((item) => item.playlistId !== imported.playlistId), imported];
+      setPlaylists(next);
+      setImportedPlaylists(scopeId, next);
+      setCompletedMap((current) => ({ ...current, [imported.playlistId]: current[imported.playlistId] || [] }));
       setPlaylistUrl("");
       setImportOpen(false);
-      window.showToast?.("Playlist imported", "OK");
+      window.showToast?.("Playlist ready to study", "OK");
     } catch (error) {
-      window.showToast?.(
-        error instanceof Error ? error.message : "Playlist import failed",
-        "ERR"
-      );
+      window.showToast?.(error instanceof Error ? error.message : "Playlist import failed", "ERR");
     } finally {
       setImporting(false);
     }
   };
 
-  const removePlaylist = (playlistId: string) => {
-    if (!confirm("Remove this playlist and its progress?")) return;
-    const nextPlaylists = playlists.filter(
-      (playlist) => playlist.playlistId !== playlistId
+  useEffect(() => () => { if (holdTimer.current) clearTimeout(holdTimer.current); }, []);
+
+  const renderCompactPlaylist = (playlist: ImportedPlaylist, complete: boolean) => {
+    const completed = completedMap[playlist.playlistId] || [];
+    const holding = holdingId === playlist.playlistId;
+    return (
+      <article key={playlist.playlistId} className="flex items-center gap-3 border-b border-black/10 py-3 last:border-0">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${complete ? "bg-[#3EE0A0]/10 text-[#208563]" : "bg-[#F3F1EB] text-[#717269]"}`}>
+          {complete ? <CheckCircle2 size={17} /> : <ListVideo size={17} />}
+        </span>
+        <div className="min-w-0 flex-1">
+          {playlist.separatePage ? (
+            <Link href={playlistPath(playlist.playlistId)} className="block truncate text-sm font-semibold text-[#24261F] hover:text-[#5140C8]">
+              {playlist.playlistTitle}
+            </Link>
+          ) : (
+            <p className="truncate text-sm font-semibold text-[#24261F]">{playlist.playlistTitle}</p>
+          )}
+          <p className="mt-0.5 text-xs text-[#717269]">
+            {complete ? `${playlist.videos.length} lessons complete` : `${playlist.videos.length} lessons`}
+          </p>
+        </div>
+        {complete && playlist.separatePage && (
+          <Link href={playlistPath(playlist.playlistId)} className="hidden text-xs font-semibold text-[#5140C8] sm:inline">Review</Link>
+        )}
+        <PlaylistPageToggle playlist={playlist} onToggle={toggleSeparatePage} />
+        <button type="button" title="Press and hold to remove" aria-label={holding ? "Keep holding to remove playlist" : "Hold to remove playlist"} onPointerDown={() => startHold(playlist.playlistId)} onPointerUp={stopHold} onPointerLeave={stopHold} onKeyDown={(event) => { if (!event.repeat && (event.key === " " || event.key === "Enter")) startHold(playlist.playlistId); }} onKeyUp={(event) => { if (event.key === " " || event.key === "Enter") stopHold(); }} className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-[#8C8D84] transition hover:bg-red-50 hover:text-red-600 active:scale-95"><span className="absolute inset-y-0 left-0 bg-red-100 transition-[width] duration-[1100ms] ease-linear" style={{ width: holding ? "100%" : "0%" }} /><Trash2 size={15} className="relative" /></button>
+      </article>
     );
-    setPlaylists(nextPlaylists);
-    setImportedPlaylists(scopeId, nextPlaylists);
-    setPlaylistCompleted(playlistId, []);
-    setCompletedMap((current) => {
-      const next = { ...current };
-      delete next[playlistId];
-      return next;
-    });
-  };
-
-  const markVideo = (playlist: ImportedPlaylist, videoId: string) => {
-    const current = completedMap[playlist.playlistId] || [];
-    const video = playlist.videos.find((item) => item.videoId === videoId);
-    const alreadyCompleted = current.includes(videoId);
-    const nextCompleted = alreadyCompleted
-      ? current.filter((id) => id !== videoId)
-      : [...current, videoId];
-
-    setCompletedMap((map) => ({
-      ...map,
-      [playlist.playlistId]: nextCompleted,
-    }));
-    setPlaylistCompleted(playlist.playlistId, nextCompleted);
-
-    if (!alreadyCompleted && video) {
-      addActivityLog({
-        type: "video",
-        name: video.title,
-        timestamp: Date.now(),
-      });
-      window.showToast?.(`${video.title} done`, "OK");
-    }
-  };
-
-  const markPlayerVideoComplete = () => {
-    if (!playerVideo) return;
-    const playlist = playlists.find(
-      (item) => item.playlistId === playerVideo.playlistId
-    );
-    if (!playlist) return;
-
-    if (!(completedMap[playlist.playlistId] || []).includes(playerVideo.videoId)) {
-      markVideo(playlist, playerVideo.videoId);
-    }
   };
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#151515]/80 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-black/10 bg-white p-5 shadow-[0_14px_45px_rgba(35,32,22,.05)] sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-mono text-xl font-black text-white">
-            {title}
-          </h2>
-          <p className="mt-1 text-sm text-[#A7A7A7]">
-            {description}
-          </p>
+          <h2 className="text-xl font-semibold text-[#24261F]">{title}</h2>
         </div>
-        <button
-          type="button"
-          onClick={() => setImportOpen(true)}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#2A2A2A] bg-white/[0.03] px-4 py-3 text-sm font-semibold text-white transition hover:border-[#7C6FFF]/60 hover:bg-[#7C6FFF]/10"
-        >
-          <Plus size={17} />
-          {buttonLabel}
-        </button>
+        <div className="flex gap-2">
+          <button type="button" aria-label="Search playlists" onClick={() => setSearchOpen((open) => !open)} className="rounded-full border border-black/10 p-3 text-[#53554D] transition hover:bg-[#F1EFE8] active:scale-95"><Search size={18} /></button>
+          <MagneticButton onClick={() => setImportOpen(true)} accentColor={accentColor}><Plus size={17} />{buttonLabel}</MagneticButton>
+        </div>
       </div>
 
-      {playlists.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-white/15 bg-[#151515]/60 p-8 text-center">
-          <PlayCircle size={34} className="mx-auto text-[#F5C775]" />
-          <h3 className="mt-4 font-mono text-lg font-black text-white">
-            {emptyTitle}
-          </h3>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#A7A7A7]">
-            {emptyDescription}
-          </p>
+      {searchOpen && <input autoFocus value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a playlist…" className="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-[#24261F] outline-none placeholder:text-[#92938B] focus:border-[#7C6FFF]" />}
+
+      {!ready ? <div className="grid gap-3 md:grid-cols-2">{[0, 1].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl border border-black/10 bg-white/80" />)}</div> : visiblePlaylists.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-black/15 bg-white/60 px-6 py-14 text-center">
+          <ListVideo size={30} className="mx-auto text-[#5B4AD8]" />
+          <h3 className="mt-4 text-lg font-semibold text-[#24261F]">{search ? "No matching playlists" : emptyTitle}</h3>
+        </div>
+      ) : (
+        <div className="space-y-7">
+          {separatePagePlaylists.length > 0 && <section>
+            <h3 className="mb-2 text-sm font-semibold text-[#717269]">Separate pages</h3>
+            <div className="grid gap-3 md:grid-cols-2">
+              {separatePagePlaylists.map((playlist) => {
+            const completed = completedMap[playlist.playlistId] || [];
+            const percent = playlist.videos.length ? Math.round(completed.length / playlist.videos.length * 100) : 0;
+            const holding = holdingId === playlist.playlistId;
+            return <article key={playlist.playlistId} className="rounded-2xl border border-black/10 bg-white p-5">
+              <div className="flex items-start justify-between gap-3">
+                <Link href={playlistPath(playlist.playlistId)} className="min-w-0 flex-1 text-lg font-semibold text-[#24261F] hover:text-[#5140C8]">{playlist.playlistTitle}</Link>
+                <div className="flex shrink-0 items-center gap-2"><PlaylistPageToggle playlist={playlist} onToggle={toggleSeparatePage} /><RemovePlaylistButton holding={holding} onPointerDown={() => startHold(playlist.playlistId)} onPointerUp={stopHold} onPointerLeave={stopHold} onKeyDown={(event) => { if (!event.repeat && (event.key === " " || event.key === "Enter")) startHold(playlist.playlistId); }} onKeyUp={(event) => { if (event.key === " " || event.key === "Enter") stopHold(); }} /></div>
+              </div>
+              <div className="mt-3 flex items-center justify-between text-sm text-[#696A62]"><span>{playlist.videos.length} lessons</span><span className="tabular-nums">{completed.length}/{playlist.videos.length}</span></div>
+              <div className="mt-3">
+                <ProgressBar completed={completed.length} total={playlist.videos.length} percentage={percent} accentColor={accentColor} compact />
+              </div>
+              <Link href={playlistPath(playlist.playlistId)} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#5140C8]">Open page <ArrowRight size={16} /></Link>
+            </article>;
+              })}
+            </div>
+          </section>}
+
+          {pendingPlaylists.length > 0 && <section className="rounded-2xl border border-black/10 bg-white px-4 py-2 sm:px-5">
+            <h3 className="pt-2 text-sm font-semibold text-[#717269]">Pending</h3>
+            {pendingPlaylists.map((playlist) => renderCompactPlaylist(playlist, false))}
+          </section>}
+
+          {completedPlaylists.length > 0 && <section className="rounded-2xl border border-black/10 bg-white px-4 py-2 sm:px-5">
+            <h3 className="pt-2 text-sm font-semibold text-[#717269]">Completed</h3>
+            {completedPlaylists.map((playlist) => renderCompactPlaylist(playlist, true))}
+          </section>}
         </div>
       )}
 
-      {playlists.map((playlist) => (
-        <PlaylistCard
-          key={playlist.playlistId}
-          playlist={playlist}
-          completedIds={completedMap[playlist.playlistId] || []}
-          expanded={expandedId === playlist.playlistId}
-          accentColor={accentColor}
-          onToggleExpanded={() =>
-            setExpandedId((current) =>
-              current === playlist.playlistId ? "" : playlist.playlistId
-            )
-          }
-          onRemove={() => removePlaylist(playlist.playlistId)}
-          onToggleVideo={(videoId) => markVideo(playlist, videoId)}
-          onOpenVideo={(video) =>
-            setPlayerVideo({
-              videoId: video.videoId,
-              playlistId: playlist.playlistId,
-              title: video.title,
-              duration: video.duration,
-              completed: (completedMap[playlist.playlistId] || []).includes(
-                video.videoId
-              ),
-            })
-          }
-        />
-      ))}
-
-      {importOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-[#2A2A2A] bg-[#141414] p-6 shadow-2xl shadow-black/40">
-            <div className="mb-5 flex items-center justify-between">
-              <h3 className="font-mono text-lg font-black text-white">
-                Import playlist
-              </h3>
-              <button
-                type="button"
-                aria-label="Close playlist importer"
-                onClick={() => setImportOpen(false)}
-                className="text-[#A7A7A7] transition hover:text-white"
-              >
-                <X size={21} />
-              </button>
-            </div>
-            <label className="block text-sm font-medium text-[#A7A7A7]">
-              YouTube Playlist URL
-            </label>
-            <div className="mt-2 flex items-center gap-2 rounded-lg border border-[#2A2A2A] bg-[#1A1A1A] px-3 py-2 focus-within:border-[#7C6FFF]/70">
-              <LinkIcon size={18} className="text-[#6B6B6B]" />
-              <input
-                value={playlistUrl}
-                onChange={(event) => setPlaylistUrl(event.target.value)}
-                className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-[#6B6B6B]"
-                placeholder="https://www.youtube.com/playlist?list=..."
-              />
-            </div>
-            <button
-              type="button"
-              onClick={importPlaylist}
-              disabled={importing || !playlistUrl.trim()}
-              className="mt-5 w-full rounded-lg bg-[#7C6FFF] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#6B5EF4] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {importing ? "Importing..." : "Import"}
-            </button>
-          </div>
-        </div>
-      )}
-
-      <VideoPlayerModal
-        video={playerVideo}
-        onClose={() => setPlayerVideo(null)}
-        onMarkComplete={markPlayerVideoComplete}
-      />
+      {importOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#22231F]/55 p-4 backdrop-blur-sm" onMouseDown={() => setImportOpen(false)}><form onSubmit={(event) => { event.preventDefault(); void importPlaylist(); }} onMouseDown={(event) => event.stopPropagation()} className="w-full max-w-md rounded-3xl border border-black/10 bg-[#FBFAF6] p-6 shadow-2xl">
+        <div className="mb-5 flex items-center justify-between"><h3 className="text-2xl font-semibold text-[#24261F]">Add a playlist</h3><button type="button" aria-label="Close importer" onClick={() => setImportOpen(false)} className="rounded-full p-2 text-[#66675F] hover:bg-black/5"><X size={19} /></button></div>
+        <label htmlFor="playlist-url" className="text-sm font-medium text-[#55564F]">YouTube playlist URL</label><input id="playlist-url" type="url" required value={playlistUrl} onChange={(event) => setPlaylistUrl(event.target.value)} placeholder="https://youtube.com/playlist?list=…" className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm text-[#24261F] outline-none focus:border-[#7C6FFF]" />
+        <button type="submit" disabled={importing || !playlistUrl.trim()} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#5B4AD8] px-4 py-3 font-semibold text-white transition hover:bg-[#4939C3] active:scale-[.98] disabled:cursor-wait disabled:opacity-70">{importing ? <LoaderCircle size={17} className="animate-spin" /> : <Plus size={17} />}{importing ? "Fetching playlist…" : "Import playlist"}</button>
+      </form></div>}
     </section>
   );
 }
 
-function PlaylistCard({
-  playlist,
-  completedIds,
-  expanded,
-  accentColor,
-  onToggleExpanded,
-  onRemove,
-  onToggleVideo,
-  onOpenVideo,
-}: {
-  playlist: ImportedPlaylist;
-  completedIds: string[];
-  expanded: boolean;
-  accentColor: string;
-  onToggleExpanded: () => void;
-  onRemove: () => void;
-  onToggleVideo: (videoId: string) => void;
-  onOpenVideo: (video: ImportedPlaylist["videos"][number]) => void;
-}) {
-  const completion = useMemo(() => {
-    const completed = completedIds.length;
-    const total = playlist.videos.length;
-    return {
-      completed,
-      total,
-      percentage: total > 0 ? Math.round((completed / total) * 100) : 0,
-    };
-  }, [completedIds.length, playlist.videos.length]);
+function MagneticButton({ children, onClick, accentColor }: { children: ReactNode; onClick: () => void; accentColor: string }) {
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  return <button type="button" onClick={onClick} onPointerMove={(event) => {
+    if (event.pointerType !== "mouse") return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    setOffset({ x: (event.clientX - rect.left - rect.width / 2) * .12, y: (event.clientY - rect.top - rect.height / 2) * .12 });
+  }} onPointerLeave={() => setOffset({ x: 0, y: 0 })} style={{ transform: `translate(${offset.x}px, ${offset.y}px)`, backgroundColor: accentColor }} className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-900/10 transition duration-200 hover:brightness-105 active:scale-95">{children}</button>;
+}
 
+function isPlaylistComplete(playlist: ImportedPlaylist, completedMap: Record<string, string[]>) {
+  const completed = completedMap[playlist.playlistId] || [];
+  return playlist.videos.length > 0 && playlist.videos.every((video) => completed.includes(video.videoId));
+}
+
+function playlistPath(playlistId: string) {
+  return `/tutorial-playlists/${encodeURIComponent(playlistId)}`;
+}
+
+function PlaylistPageToggle({ playlist, onToggle }: { playlist: ImportedPlaylist; onToggle: (playlistId: string) => void }) {
+  const enabled = Boolean(playlist.separatePage);
   return (
-    <article className="overflow-hidden rounded-2xl border border-white/10 bg-[#151515]/85">
-      <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <button
-          type="button"
-          onClick={onToggleExpanded}
-          className="flex min-w-0 flex-1 items-center gap-4 text-left"
-        >
-          <div
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border"
-            style={{
-              borderColor: `${accentColor}55`,
-              backgroundColor: `${accentColor}18`,
-              color: accentColor,
-            }}
-          >
-            <PlayCircle size={21} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate font-mono text-lg font-black text-white">
-              {playlist.playlistTitle}
-            </h3>
-            <p className="mt-1 text-sm text-[#A7A7A7]">
-              {completion.completed}/{completion.total} videos complete
-            </p>
-          </div>
-        </button>
+    <button type="button" role="switch" aria-checked={enabled} aria-label={`Separate page for ${playlist.playlistTitle}`} title={enabled ? "Separate page enabled" : "Enable separate page"} onClick={() => onToggle(playlist.playlistId)} className="inline-flex shrink-0 items-center gap-2 rounded-full px-2 py-1 text-xs font-medium text-[#66675F] transition hover:bg-[#F3F1EA]">
+      <span className={`relative flex h-5 w-9 items-center rounded-full px-0.5 transition-colors ${enabled ? "justify-end bg-[#5B4AD8]" : "justify-start bg-[#C9C9C1]"}`}><span className="h-4 w-4 rounded-full bg-white shadow-sm" /></span>
+      <span className="whitespace-nowrap">Separate page</span>
+    </button>
+  );
+}
 
-        <div className="flex items-center gap-3 sm:min-w-80">
-          <ProgressBar
-            completed={completion.completed}
-            total={completion.total}
-            percentage={completion.percentage}
-            accentColor={accentColor}
-            compact
-          />
-          <button
-            type="button"
-            aria-label="Remove playlist"
-            onClick={onRemove}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#A7A7A7] transition hover:bg-red-500/10 hover:text-red-300"
-          >
-            <Trash2 size={17} />
-          </button>
-          <button
-            type="button"
-            aria-label="Toggle playlist"
-            onClick={onToggleExpanded}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#A7A7A7] transition hover:bg-white/[0.05] hover:text-white"
-          >
-            <ChevronDown
-              size={21}
-              className={`transition ${expanded ? "rotate-180" : ""}`}
-            />
-          </button>
-        </div>
-      </div>
-
-      {expanded && (
-        <div className="space-y-2 border-t border-white/10 p-3 sm:p-5">
-          {playlist.videos.map((video) => {
-            const done = completedIds.includes(video.videoId);
-            return (
-              <div
-                key={video.videoId}
-                className={`group flex items-center gap-3 rounded-xl border p-3 transition ${
-                  done
-                    ? "border-[#3EE0A0]/25 bg-[#3EE0A0]/10"
-                    : "border-white/10 bg-black/20 hover:border-white/20 hover:bg-white/[0.04]"
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => onToggleVideo(video.videoId)}
-                  aria-label={done ? "Mark video incomplete" : "Mark video complete"}
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition ${
-                    done
-                      ? "border-[#3EE0A0]/50 bg-[#3EE0A0]/15 text-[#3EE0A0]"
-                      : "border-white/15 bg-black/25 text-[#696969] group-hover:text-white"
-                  }`}
-                >
-                  {done ? <CheckCircle2 size={18} /> : <PlayCircle size={17} />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenVideo(video)}
-                  className={`min-w-0 flex-1 text-left text-sm font-medium leading-6 transition hover:text-white ${
-                    done ? "text-[#8A8A8A] line-through" : "text-[#F0F0F0]"
-                  }`}
-                >
-                  {video.title}
-                </button>
-                <span className="shrink-0 rounded-full border border-white/10 px-2 py-1 font-mono text-xs text-[#A7A7A7]">
-                  {video.duration}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </article>
+function RemovePlaylistButton({
+  holding,
+  onPointerDown,
+  onPointerUp,
+  onPointerLeave,
+  onKeyDown,
+  onKeyUp,
+}: {
+  holding: boolean;
+  onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => void;
+  onPointerUp: (event: ReactPointerEvent<HTMLButtonElement>) => void;
+  onPointerLeave: (event: ReactPointerEvent<HTMLButtonElement>) => void;
+  onKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => void;
+  onKeyUp: (event: ReactKeyboardEvent<HTMLButtonElement>) => void;
+}) {
+  return (
+    <button type="button" title="Press and hold to remove" aria-label={holding ? "Keep holding to remove playlist" : "Hold to remove playlist"} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerLeave={onPointerLeave} onKeyDown={onKeyDown} onKeyUp={onKeyUp} className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-[#8C8D84] transition hover:bg-red-50 hover:text-red-600 active:scale-95">
+      <span className="absolute inset-y-0 left-0 bg-red-100 transition-[width] duration-[1100ms] ease-linear" style={{ width: holding ? "100%" : "0%" }} />
+      <Trash2 size={15} className="relative" />
+    </button>
   );
 }

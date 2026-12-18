@@ -57,34 +57,6 @@ export const badges: Badge[] = [
     condition: "all_videos_complete",
   },
   {
-    id: "subj_start",
-    name: "Subject Starter",
-    description: "Start any subject (complete 1 topic)",
-    icon: "SUB",
-    condition: "subject_start",
-  },
-  {
-    id: "unit_done",
-    name: "Unit Complete",
-    description: "Complete any full unit in any subject",
-    icon: "UNIT",
-    condition: "unit_complete",
-  },
-  {
-    id: "scholar",
-    name: "Scholar",
-    description: "Complete 50% of all subject topics",
-    icon: "SCH",
-    condition: "subjects_50_percent",
-  },
-  {
-    id: "bachelor",
-    name: "Bachelor",
-    description: "Complete all topics in all 5 subjects",
-    icon: "BACH",
-    condition: "all_subjects_complete",
-  },
-  {
     id: "streak_3",
     name: "Streak 3",
     description: "Maintain a 3-day streak",
@@ -97,12 +69,5 @@ export const badges: Badge[] = [
     description: "Maintain a 7-day streak",
     icon: "S7",
     condition: "streak_7_days",
-  },
-  {
-    id: "completionist",
-    name: "Completionist",
-    description: "Complete both deep learning + all subjects",
-    icon: "ALL",
-    condition: "all_complete",
   },
 ];
