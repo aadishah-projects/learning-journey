@@ -5,6 +5,7 @@ import { ArrowRight, CloudOff } from "lucide-react";
 import CommandPalette from "./CommandPalette";
 import Sidebar from "./Sidebar";
 import Toast from "./Toast";
+import PomodoroTimer from "./planner/PomodoroTimer";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function ClientLayout({
@@ -60,6 +61,7 @@ export default function ClientLayout({
       </div>
       <CommandPalette />
       <Toast />
+      <PomodoroTimer />
     </div>
   );
 }

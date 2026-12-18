@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import AssignmentTracker from "@/components/planner/AssignmentTracker";
 import FocusAnalyticsCharts from "@/components/planner/FocusAnalyticsCharts";
-import PomodoroTimer from "@/components/planner/PomodoroTimer";
 import { getPlannerSummary, getTodayFocusStats } from "@/lib/planner";
 import {
   getAssignments,
@@ -87,14 +86,24 @@ export default function PlannerPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <section className="surface-card rounded-2xl p-6 sm:p-8">
-        <div className="max-w-3xl">
-          <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
-            Planner &amp; Focus
-          </h1>
-          <p className="mt-2.5 text-sm leading-6 text-[#717269] sm:text-base">
-            Track deadlines by urgency, run Pomodoro focus sessions linked to
-            your tasks, and monitor 12-week study consistency.
-          </p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="max-w-3xl">
+            <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+              Planner &amp; Focus
+            </h1>
+            <p className="mt-2.5 text-sm leading-6 text-[#717269] sm:text-base">
+              Track deadlines by urgency, run Pomodoro focus sessions linked to
+              your tasks, and monitor 12-week study consistency.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("open-focus-timer"))}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#5B4AD8] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#4939C3] active:scale-[0.98]"
+          >
+            <Timer size={17} />
+            Open focus timer
+          </button>
         </div>
       </section>
 
@@ -133,9 +142,7 @@ export default function PlannerPage() {
         <div className="xl:col-span-7">
           <AssignmentTracker />
         </div>
-        <div className="xl:col-span-5">
-          <PomodoroTimer />
-        </div>
+        <div id="focus-timer-panel-slot" className="min-w-0 xl:col-span-5" />
       </section>
 
       <FocusAnalyticsCharts />

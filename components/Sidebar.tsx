@@ -42,6 +42,7 @@ import { TUTORIAL_PLAYLIST_SCOPE } from "@/lib/playlistScopes";
 import { useAuth } from "@/contexts/AuthContext";
 import { openCommandPalette } from "./CommandPalette";
 import SettingsModal from "./SettingsModal";
+import PwaInstallButton from "./PwaInstallButton";
 
 const navItems = [
   { href: "/", label: "Dashboard", icon: Home },
@@ -276,14 +277,17 @@ export default function Sidebar() {
                 href={item.href}
                 label={item.label}
                 Icon={item.icon}
-                isActive={isActive(item.href)}
+                isActive={
+                  item.href === "/tutorial-playlists"
+                    ? pathname === "/tutorial-playlists"
+                    : isActive(item.href)
+                }
                 badge={
                   item.href === "/review" && mounted && dueCardsCount > 0
                     ? dueCardsCount
                     : undefined
                 }
                 onClick={() => setIsOpen(false)}
-                compact={"playlist" in item}
               />
             ))}
         </nav>
@@ -366,6 +370,9 @@ export default function Sidebar() {
               <span className="h-5 w-5 rounded-full bg-white shadow-sm transition-transform" />
             </span>
           </button>
+          <div className="mb-2">
+            <PwaInstallButton />
+          </div>
           <button
             type="button"
             onClick={() => {

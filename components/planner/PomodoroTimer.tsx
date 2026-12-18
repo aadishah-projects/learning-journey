@@ -1,7 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
 import {
+  ChevronDown,
   Check,
   Coffee,
   Flame,
@@ -10,6 +13,7 @@ import {
   RotateCcw,
   SkipForward,
   Timer,
+  X,
 } from "lucide-react";
 import {
   clampBreakMinutes,
@@ -105,9 +109,93 @@ const MODE_META: Record<
   },
 };
 
+const TIMER_DOCK_WIDTH = 224;
+const TIMER_DOCK_HEIGHT = 264;
+const TIMER_DOCK_MIN_WIDTH = 184;
+const TIMER_DOCK_MIN_HEIGHT = 224;
+const TIMER_DOCK_POSITION_KEY = "learning_pomodoro_dock_position";
+const DOCK_RESIZE_HANDLES: Array<{
+  direction: DockResizeDirection;
+  position: string;
+  cursor: string;
+}> = [
+  { direction: "n", position: "-top-1.5 left-4 right-4 h-3", cursor: "cursor-ns-resize" },
+  { direction: "s", position: "-bottom-1.5 left-4 right-4 h-3", cursor: "cursor-ns-resize" },
+  { direction: "e", position: "-right-1.5 top-4 bottom-4 w-3", cursor: "cursor-ew-resize" },
+  { direction: "w", position: "-left-1.5 top-4 bottom-4 w-3", cursor: "cursor-ew-resize" },
+  { direction: "ne", position: "-right-1 -top-1 h-5 w-5", cursor: "cursor-nesw-resize" },
+  { direction: "nw", position: "-left-1 -top-1 h-5 w-5", cursor: "cursor-nwse-resize" },
+  { direction: "se", position: "-bottom-1 -right-1 h-5 w-5", cursor: "cursor-nwse-resize" },
+  { direction: "sw", position: "-bottom-1 -left-1 h-5 w-5", cursor: "cursor-nesw-resize" },
+];
+
+interface DocumentPictureInPictureApi {
+  requestWindow: (options?: {
+    width?: number;
+    height?: number;
+    preferInitialWindowPlacement?: boolean;
+  }) => Promise<Window>;
+  window: Window | null;
+}
+
+interface DockPosition {
+  left: number;
+  top: number;
+}
+
+interface DockSize {
+  width: number;
+  height: number;
+}
+
+type DockResizeDirection = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
+
+function clampDockSize(width: number, height: number): DockSize {
+  const maxWidth = Math.max(1, Math.min(window.innerWidth - 16, 480));
+  const maxHeight = Math.max(1, Math.min(window.innerHeight - 16, 520));
+  return {
+    width: Math.max(Math.min(TIMER_DOCK_MIN_WIDTH, maxWidth), Math.min(width, maxWidth)),
+    height: Math.max(Math.min(TIMER_DOCK_MIN_HEIGHT, maxHeight), Math.min(height, maxHeight)),
+  };
+}
+
+function clampDockPosition(
+  left: number,
+  top: number,
+  width = TIMER_DOCK_WIDTH,
+  height = TIMER_DOCK_HEIGHT
+): DockPosition {
+  return {
+    left: Math.max(8, Math.min(left, window.innerWidth - width - 8)),
+    top: Math.max(8, Math.min(top, window.innerHeight - height - 8)),
+  };
+}
+
+function formatClockTime(totalSeconds: number, showHours: boolean): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = safe % 60;
+  if (showHours) {
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+  return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
 export default function PomodoroTimer() {
   const { subjects, getTrack } = useUserSubjects();
+  const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [dockVisible, setDockVisible] = useState(false);
+  const [plannerPanelTarget, setPlannerPanelTarget] = useState<HTMLElement | null>(null);
+  const [dockPosition, setDockPosition] = useState<DockPosition | null>(null);
+  const [dockSize, setDockSize] = useState<DockSize>({
+    width: TIMER_DOCK_WIDTH,
+    height: TIMER_DOCK_HEIGHT,
+  });
+  const [pipContainer, setPipContainer] = useState<HTMLElement | null>(null);
+  const [pipWindow, setPipWindow] = useState<Window | null>(null);
   const [timerState, setTimerState] = useState<PomodoroTimerState>(DEFAULT_TIMER_STATE);
   const [displaySeconds, setDisplaySeconds] = useState<number>(
     DEFAULT_TIMER_STATE.remainingSeconds
@@ -124,6 +212,24 @@ export default function PomodoroTimer() {
 
   const completingTargetRef = useRef<number | null>(null);
   const assignmentsRef = useRef<Assignment[]>([]);
+  const dragStartRef = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+    left: number;
+    top: number;
+  } | null>(null);
+  const resizeStartRef = useRef<{
+    pointerId: number;
+    direction: DockResizeDirection;
+    x: number;
+    y: number;
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
 
   const syncInputsFromState = useCallback((next: PomodoroTimerState) => {
     setFocusInput(String(next.focusMinutes));
@@ -286,6 +392,54 @@ export default function PomodoroTimer() {
   }, [hydrateFromStorage, refreshTodayStats, syncInputsFromState]);
 
   useEffect(() => {
+    setPlannerPanelTarget(document.getElementById("focus-timer-panel-slot"));
+    setIsExpanded(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    let initialSize = clampDockSize(TIMER_DOCK_WIDTH, TIMER_DOCK_HEIGHT);
+    let initial: DockPosition = clampDockPosition(
+      window.innerWidth - initialSize.width - 20,
+      window.innerHeight - initialSize.height - 112,
+      initialSize.width,
+      initialSize.height
+    );
+    try {
+      const stored = window.localStorage.getItem(TIMER_DOCK_POSITION_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored) as Partial<DockPosition & DockSize>;
+        if (typeof parsed.width === "number" && typeof parsed.height === "number") {
+          initialSize = clampDockSize(parsed.width, parsed.height);
+        }
+        if (typeof parsed.left === "number" && typeof parsed.top === "number") {
+          initial = clampDockPosition(
+            parsed.left,
+            parsed.top,
+            initialSize.width,
+            initialSize.height
+          );
+        }
+      }
+    } catch {
+      // Use the default position when browser storage is unavailable.
+    }
+    setDockSize(initialSize);
+    setDockPosition(initial);
+  }, []);
+
+  useEffect(() => {
+    const keepDockInView = () => {
+      const nextSize = clampDockSize(dockSize.width, dockSize.height);
+      setDockSize(nextSize);
+      setDockPosition((current) => current
+        ? clampDockPosition(current.left, current.top, nextSize.width, nextSize.height)
+        : current);
+    };
+    window.addEventListener("resize", keepDockInView);
+    return () => window.removeEventListener("resize", keepDockInView);
+  }, [dockSize.height, dockSize.width]);
+
+  useEffect(() => {
     if (!mounted || timerState.status !== "running" || timerState.targetEndMs === null) {
       return;
     }
@@ -313,6 +467,185 @@ export default function PomodoroTimer() {
     setDisplaySeconds(computeRemainingSeconds(normalized, Date.now()));
     syncInputsFromState(normalized);
     setPomodoroTimerState(normalized);
+  };
+
+  const persistDockLayout = (position: DockPosition, size: DockSize) => {
+    try {
+      window.localStorage.setItem(
+        TIMER_DOCK_POSITION_KEY,
+        JSON.stringify({ ...position, ...size })
+      );
+    } catch {
+      // Keep the timer usable when browser storage is unavailable.
+    }
+  };
+
+  const openPictureInPicture = useCallback(async () => {
+    if (pipWindow) {
+      setDockVisible(false);
+      pipWindow.focus();
+      return;
+    }
+    const api = (window as Window & {
+      documentPictureInPicture?: DocumentPictureInPictureApi;
+    }).documentPictureInPicture;
+    if (!api) return;
+
+    try {
+      const nextWindow = await api.requestWindow({
+        width: 250,
+        height: 290,
+        preferInitialWindowPlacement: false,
+      });
+      const pipDocument = nextWindow.document;
+      document
+        .querySelectorAll('link[rel="stylesheet"], style')
+        .forEach((stylesheet) => {
+          pipDocument.head.appendChild(stylesheet.cloneNode(true));
+        });
+      pipDocument.documentElement.dataset.theme =
+        document.documentElement.dataset.theme || "dark";
+      const baseStyles = pipDocument.createElement("style");
+      baseStyles.textContent = `html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--surface-card, #191c19); color: var(--text-primary, #eeede7); font-family: Inter, ui-sans-serif, system-ui, sans-serif; } body > div { width: 100%; height: 100%; min-height: 0; }`;
+      pipDocument.head.appendChild(baseStyles);
+      const root = pipDocument.createElement("div");
+      root.id = "pomodoro-picture-in-picture";
+      pipDocument.body.replaceChildren(root);
+      pipDocument.title = "Focus timer";
+      nextWindow.addEventListener(
+        "pagehide",
+        () => {
+          setPipContainer(null);
+          setPipWindow(null);
+          setDockVisible(true);
+        },
+        { once: true }
+      );
+      setPipWindow(nextWindow);
+      setPipContainer(root);
+      setDockVisible(false);
+    } catch {
+      window.showToast?.("Could not open the floating timer window.", "ERR");
+    }
+  }, [pipWindow]);
+
+  useEffect(() => {
+    const openTimer = () => {
+      const existingPip = (window as Window & {
+        documentPictureInPicture?: DocumentPictureInPictureApi;
+      }).documentPictureInPicture?.window;
+      existingPip?.close();
+      setDockVisible(true);
+      const plannerPanel = document.getElementById("focus-timer-panel-slot");
+      if (plannerPanel) {
+        plannerPanel.scrollIntoView({ behavior: "smooth", block: "center" });
+      } else {
+        setIsExpanded(true);
+      }
+    };
+    const openTimerOnTop = () => {
+      setDockVisible(true);
+      void openPictureInPicture();
+    };
+    window.addEventListener("open-focus-timer", openTimer);
+    window.addEventListener("open-focus-timer-on-top", openTimerOnTop);
+    return () => {
+      window.removeEventListener("open-focus-timer", openTimer);
+      window.removeEventListener("open-focus-timer-on-top", openTimerOnTop);
+    };
+  }, [openPictureInPicture]);
+
+  const handleDockPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button !== 0 || !dockRef.current || !dockPosition) return;
+    const rect = dockRef.current.getBoundingClientRect();
+    dragStartRef.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      left: rect.left,
+      top: rect.top,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  };
+
+  const handleDockPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
+    const start = dragStartRef.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    setDockPosition(
+      clampDockPosition(
+        start.left + event.clientX - start.x,
+        start.top + event.clientY - start.y,
+        dockSize.width,
+        dockSize.height
+      )
+    );
+  };
+
+  const finishDockDrag = (event: ReactPointerEvent<HTMLElement>) => {
+    const start = dragStartRef.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    dragStartRef.current = null;
+    const rect = dockRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const next = clampDockPosition(rect.left, rect.top, dockSize.width, dockSize.height);
+    setDockPosition(next);
+    persistDockLayout(next, dockSize);
+  };
+
+  const handleResizePointerDown = (
+    direction: DockResizeDirection,
+    event: ReactPointerEvent<HTMLButtonElement>
+  ) => {
+    if (event.button !== 0 || dockIsExpanded) return;
+    const rect = dockRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    resizeStartRef.current = {
+      pointerId: event.pointerId,
+      direction,
+      x: event.clientX,
+      y: event.clientY,
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  };
+
+  const handleResizePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const start = resizeStartRef.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    const growsWest = start.direction.includes("w");
+    const growsNorth = start.direction.includes("n");
+    const nextSize = clampDockSize(
+      start.width + (growsWest ? -dx : start.direction.includes("e") ? dx : 0),
+      start.height + (growsNorth ? -dy : start.direction.includes("s") ? dy : 0)
+    );
+    const nextPosition = clampDockPosition(
+      growsWest ? start.left + start.width - nextSize.width : start.left,
+      growsNorth ? start.top + start.height - nextSize.height : start.top,
+      nextSize.width,
+      nextSize.height
+    );
+    setDockSize(nextSize);
+    setDockPosition(nextPosition);
+  };
+
+  const finishDockResize = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const start = resizeStartRef.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    resizeStartRef.current = null;
+    const rect = dockRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const nextSize = clampDockSize(rect.width, rect.height);
+    const nextPosition = clampDockPosition(rect.left, rect.top, nextSize.width, nextSize.height);
+    setDockSize(nextSize);
+    setDockPosition(nextPosition);
+    persistDockLayout(nextPosition, nextSize);
   };
 
   const handleStart = () => {
@@ -520,15 +853,6 @@ export default function PomodoroTimer() {
     });
   }, [assignments, timerState.subjectId]);
 
-  if (!mounted) {
-    return (
-      <section className="surface-card rounded-2xl p-6">
-        <div className="surface-inset h-8 w-44 animate-pulse rounded-lg" />
-        <div className="surface-inset mt-6 h-36 animate-pulse rounded-xl" />
-      </section>
-    );
-  }
-
   const modeMeta = MODE_META[timerState.mode];
   const totalModeSeconds = Math.max(
     1,
@@ -541,9 +865,16 @@ export default function PomodoroTimer() {
   const isIdle = timerState.status === "idle";
   const isRunning = timerState.status === "running";
   const cycleSlot = timerState.completedPomodoros % 4;
+  const ringCircumference = 2 * Math.PI * 51;
 
-  return (
-    <section className="surface-card rounded-2xl p-5 sm:p-6">
+  const fullTimerPanel = (
+    <section
+      className={`surface-card w-full rounded-2xl p-5 sm:p-6 ${
+        plannerPanelTarget
+          ? ""
+          : "max-h-[min(78vh,44rem)] overflow-y-auto shadow-2xl shadow-black/35"
+      }`}
+    >
       <div className="flex items-center justify-between gap-3 border-b border-black/10 pb-4">
         <div className="flex items-center gap-2.5">
           <div
@@ -569,6 +900,16 @@ export default function PomodoroTimer() {
           <Flame size={12} />
           {timerState.completedPomodoros} done
         </span>
+        {!plannerPanelTarget && (
+          <button
+            type="button"
+            onClick={() => setIsExpanded(false)}
+            aria-label="Collapse focus timer"
+            className="surface-card flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#717269] transition hover:text-current"
+          >
+            <ChevronDown size={18} />
+          </button>
+        )}
       </div>
 
       {/* Mode Switcher */}
@@ -822,5 +1163,142 @@ export default function PomodoroTimer() {
         </div>
       </div>
     </section>
+  );
+
+  const renderFloatingClock = (inPictureInPicture = false) => {
+    const dialSize = inPictureInPicture
+      ? 136
+      : Math.max(88, Math.min(dockSize.width - 32, dockSize.height - 112, 220));
+    return (
+    <section className="surface-card flex h-full w-full flex-col rounded-2xl p-3 shadow-2xl shadow-black/40">
+      <div className="flex items-center justify-between gap-2">
+        {inPictureInPicture ? <div className="h-7 flex-1" /> : <div
+            role="button"
+            tabIndex={0}
+            aria-label="Move focus timer"
+            title="Drag to move"
+            onPointerDown={handleDockPointerDown}
+            onPointerMove={handleDockPointerMove}
+            onPointerUp={finishDockDrag}
+            onPointerCancel={finishDockDrag}
+            onKeyDown={(event) => {
+              const delta = event.shiftKey ? 32 : 12;
+              const movementByKey: Record<string, [number, number]> = {
+                ArrowLeft: [-delta, 0], ArrowRight: [delta, 0],
+                ArrowUp: [0, -delta], ArrowDown: [0, delta],
+              };
+              const movement = movementByKey[event.key];
+              if (!movement || !dockPosition) return;
+              event.preventDefault();
+              const next = clampDockPosition(
+                dockPosition.left + movement[0], dockPosition.top + movement[1],
+                dockSize.width, dockSize.height
+              );
+              setDockPosition(next);
+              persistDockLayout(next, dockSize);
+            }}
+            className="h-7 flex-1 touch-none cursor-move rounded-lg bg-transparent"
+            style={{ backgroundColor: "transparent" }}
+          />}
+        <button
+          type="button"
+          onClick={() => inPictureInPicture ? pipWindow?.close() : setDockVisible(false)}
+          aria-label={inPictureInPicture ? "Close floating focus timer" : "Hide floating focus timer"}
+          title="Close timer"
+          className="surface-inset flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#92958C] transition hover:text-current"
+        >
+          <X size={14} />
+        </button>
+      </div>
+
+      <div className="relative mx-auto mt-1 shrink-0" style={{ width: dialSize, height: dialSize }}>
+        <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
+          <circle cx="60" cy="60" r="51" fill="none" stroke="rgba(255,255,255,.09)" strokeWidth="7" />
+          <circle
+            cx="60"
+            cy="60"
+            r="51"
+            fill="none"
+            stroke="#7C6FFF"
+            strokeWidth="7"
+            strokeLinecap="round"
+            strokeDasharray={ringCircumference}
+            strokeDashoffset={ringCircumference * (1 - progressPercent / 100)}
+            className="transition-[stroke-dashoffset] duration-500"
+          />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span
+            className="whitespace-nowrap font-bold tabular-nums tracking-tight"
+            style={{ fontSize: Math.max(14, Math.min(22, dialSize * 0.13)) }}
+          >
+            {formatClockTime(displaySeconds, totalModeSeconds >= 3600)}
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-auto flex items-center justify-center gap-2 pt-1">
+        <button
+          type="button"
+          onClick={isRunning ? handlePause : handleStart}
+          aria-label={isRunning ? "Pause focus timer" : timerState.status === "paused" ? "Resume focus timer" : "Start focus timer"}
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#5B4AD8] text-white transition hover:bg-[#4939C3] active:scale-95"
+        >
+          {isRunning ? <Pause size={16} /> : <Play size={16} fill="currentColor" />}
+        </button>
+        <button
+          type="button"
+          onClick={handleReset}
+          aria-label="Reset focus timer"
+          title="Reset timer"
+          className="surface-inset flex h-9 w-9 items-center justify-center rounded-full text-[#92958C] transition hover:text-current"
+        >
+          <RotateCcw size={15} />
+        </button>
+      </div>
+    </section>
+    );
+  };
+
+  const dockIsExpanded = isExpanded && !plannerPanelTarget;
+  const dockWidth = dockIsExpanded ? 384 : dockSize.width;
+  const dockHeight = dockIsExpanded ? Math.min(window.innerHeight - 32, 704) : dockSize.height;
+  const visibleDockPosition = dockPosition
+    ? clampDockPosition(dockPosition.left, dockPosition.top, dockWidth, dockHeight)
+    : null;
+
+  return (
+    <>
+      {plannerPanelTarget && createPortal(fullTimerPanel, plannerPanelTarget)}
+      {dockVisible && (
+        <div
+          ref={dockRef}
+          className="fixed z-[80]"
+          style={{
+            width: dockIsExpanded ? "min(24rem, calc(100vw - 2rem))" : dockSize.width,
+            height: dockIsExpanded ? undefined : dockSize.height,
+            ...(visibleDockPosition
+              ? { left: visibleDockPosition.left, top: visibleDockPosition.top }
+              : { right: 20, bottom: 112 }),
+          }}
+        >
+          {dockIsExpanded ? fullTimerPanel : renderFloatingClock()}
+          {!dockIsExpanded && DOCK_RESIZE_HANDLES.map((handle) => (
+            <button
+              key={handle.direction}
+              type="button"
+              aria-label={`Resize floating focus timer from ${handle.direction}`}
+              title="Drag to resize"
+              onPointerDown={(event) => handleResizePointerDown(handle.direction, event)}
+              onPointerMove={handleResizePointerMove}
+              onPointerUp={finishDockResize}
+              onPointerCancel={finishDockResize}
+              className={`absolute z-10 touch-none rounded-full bg-transparent transition-colors hover:bg-[#7C6FFF]/30 focus-visible:bg-[#7C6FFF]/50 ${handle.position} ${handle.cursor}`}
+            />
+          ))}
+        </div>
+      )}
+      {pipContainer && createPortal(renderFloatingClock(true), pipContainer)}
+    </>
   );
 }

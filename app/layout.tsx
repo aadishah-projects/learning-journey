@@ -7,6 +7,16 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Learning Journey",
   description: "Track your deep learning and academic progress",
+  applicationName: "Learning Journey",
+  appleWebApp: {
+    capable: true,
+    title: "Learning Journey",
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    icon: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({
