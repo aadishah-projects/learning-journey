@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowUpRight,
   BookMarked,
@@ -38,6 +39,7 @@ import {
   updateStreak,
 } from "@/lib/storage";
 import type { VaultNote } from "@/lib/types";
+import { getSubjectChapterOptions } from "@/lib/subjectChapters";
 import {
   useUserSubjects,
   withSelectedSubjectOption,
@@ -65,6 +67,7 @@ function formatRelativeTime(timestamp: number, nowMs: number): string {
 }
 
 export default function NotesVault() {
+  const searchParams = useSearchParams();
   const { subjects: userSubjects, getTrack } = useUserSubjects();
   const [mounted, setMounted] = useState(false);
   const [notes, setNotes] = useState<VaultNote[]>([]);
@@ -73,6 +76,11 @@ export default function NotesVault() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [subjectFilter, setSubjectFilter] = useState("all");
+  const [chapterFilter, setChapterFilter] = useState("");
+  useEffect(() => {
+    setSubjectFilter(searchParams.get("subject") || "all");
+    setChapterFilter("");
+  }, [searchParams]);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [pinnedOnly, setPinnedOnly] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("split");
@@ -242,6 +250,8 @@ export default function NotesVault() {
         if (subjectFilter !== "all" && note.subjectId !== subjectFilter) {
           return false;
         }
+        if (chapterFilter === "unassigned" && note.chapterId) return false;
+        if (chapterFilter && chapterFilter !== "unassigned" && note.chapterId !== chapterFilter) return false;
         if (tagFilter && !note.tags.includes(tagFilter)) return false;
         if (!query) return true;
         const trackName = getTrack(note.subjectId).name.toLowerCase();
@@ -258,7 +268,7 @@ export default function NotesVault() {
         }
         return b.updatedAt - a.updatedAt;
       });
-  }, [getTrack, notes, pinnedOnly, searchQuery, subjectFilter, tagFilter]);
+  }, [chapterFilter, getTrack, notes, pinnedOnly, searchQuery, subjectFilter, tagFilter]);
 
   const backlinks = useMemo(() => {
     if (!activeNote) return [];
@@ -274,11 +284,15 @@ export default function NotesVault() {
     const title = customTitle?.trim() || "Untitled Note";
     const subjectId =
       customSubjectId || (subjectFilter !== "all" ? subjectFilter : "general");
+    const inheritedChapterId = activeNote?.subjectId === subjectId ? activeNote.chapterId : undefined;
 
     const newNote: VaultNote = {
       id: generateNoteId(),
       title,
       subjectId,
+      ...(chapterFilter && chapterFilter !== "unassigned"
+        ? { chapterId: chapterFilter }
+        : inheritedChapterId ? { chapterId: inheritedChapterId } : {}),
       tags: [],
       content: customContent ?? "",
       pinned: false,
@@ -456,6 +470,12 @@ export default function NotesVault() {
     userSubjects,
     subjectFilter
   );
+  const filterChapterOptions = subjectFilter === "all"
+    ? []
+    : getSubjectChapterOptions(subjectFilter, userSubjects);
+  const activeChapterOptions = activeNote
+    ? getSubjectChapterOptions(activeNote.subjectId, userSubjects)
+    : [];
 
   return (
     <div className="mx-auto max-w-7xl space-y-5">
@@ -575,6 +595,7 @@ export default function NotesVault() {
             <div className="flex items-center gap-2">
               <select
                 aria-label="Filter notes by category"
+                disabled={Boolean(searchParams.get("subject"))}
                 value={subjectFilter}
                 onChange={(event) => setSubjectFilter(event.target.value)}
                 className="surface-inset min-w-0 flex-1 rounded-xl px-2.5 py-2 text-xs outline-none transition focus:border-[#7C6FFF]"
@@ -586,6 +607,21 @@ export default function NotesVault() {
                   </option>
                 ))}
               </select>
+
+              {subjectFilter !== "all" && (
+                <select
+                  aria-label="Filter notes by chapter"
+                  value={chapterFilter}
+                  onChange={(event) => setChapterFilter(event.target.value)}
+                  className="surface-inset min-w-0 flex-1 rounded-xl px-2.5 py-2 text-xs outline-none focus:border-[#7C6FFF]"
+                >
+                  <option value="">All chapters</option>
+                  <option value="unassigned">No chapter</option>
+                  {filterChapterOptions.map((chapter) => (
+                    <option key={chapter.id} value={chapter.id}>{chapter.title}</option>
+                  ))}
+                </select>
+              )}
 
               <button
                 type="button"
@@ -676,6 +712,7 @@ export default function NotesVault() {
                         {formatRelativeTime(note.updatedAt, nowMs)}
                       </span>
                     </div>
+                    {note.chapterId && <span className="tone-violet mt-2 inline-flex rounded border px-1.5 py-0.5 text-[10px]">{getSubjectChapterOptions(note.subjectId, userSubjects).find((chapter) => chapter.id === note.chapterId)?.title || "Chapter"}</span>}
                     {note.content.trim() && (
                       <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-[#717269]">
                         {note.content}
@@ -788,11 +825,13 @@ export default function NotesVault() {
                   <div className="flex flex-wrap items-center gap-2">
                     <select
                       aria-label="Note category"
+                      disabled={Boolean(searchParams.get("subject"))}
                       value={activeNote.subjectId}
                       onChange={(event) =>
                         updateActiveNote((note) => ({
                           ...note,
                           subjectId: event.target.value,
+                          chapterId: undefined,
                         }))
                       }
                       className="surface-inset rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none transition focus:border-[#7C6FFF]"
@@ -806,6 +845,18 @@ export default function NotesVault() {
                         <option key={track.id} value={track.id}>
                           {track.name}
                         </option>
+                      ))}
+                    </select>
+
+                    <select
+                      aria-label="Note chapter"
+                      value={activeNote.chapterId || ""}
+                      onChange={(event) => updateActiveNote((note) => ({ ...note, chapterId: event.target.value || undefined }))}
+                      className="surface-inset max-w-52 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none transition focus:border-[#7C6FFF]"
+                    >
+                      <option value="">No chapter</option>
+                      {activeChapterOptions.map((chapter) => (
+                        <option key={chapter.id} value={chapter.id}>{chapter.title}</option>
                       ))}
                     </select>
 
@@ -1102,6 +1153,7 @@ export default function NotesVault() {
         isOpen={flashcardModalOpen}
         onClose={() => setFlashcardModalOpen(false)}
         initialDraft={flashcardDraft}
+        lockSubject={Boolean(searchParams.get("subject"))}
       />
     </div>
   );

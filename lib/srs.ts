@@ -27,6 +27,7 @@ export interface DeckStats {
 export interface CreateFlashcardInput {
   id: string;
   subjectId: string;
+  chapterId?: string;
   type?: FlashcardType;
   front: string;
   back: string;
@@ -52,6 +53,7 @@ export function createFlashcard(
   return {
     id: input.id,
     subjectId: input.subjectId || "general",
+    ...(input.chapterId ? { chapterId: input.chapterId } : {}),
     type: input.type ?? "qa",
     front: input.front,
     back: input.back,

@@ -32,6 +32,8 @@ import {
   type SubjectTrack,
 } from "@/lib/types";
 import { useUserSubjects } from "@/lib/useUserSubjects";
+import { SEMESTERS, semesterNumber } from "@/lib/semesters";
+import { getIoEComputerEngineeringCourses } from "@/lib/data/ioeComputerEngineering";
 
 export default function ProfilePage() {
   const { authReady, signIn, signOut, user } = useAuth();
@@ -40,6 +42,7 @@ export default function ProfilePage() {
   const [mounted, setMounted] = useState(false);
   const [name, setName] = useState("");
   const [semester, setSemester] = useState("");
+  const [semesterChoice, setSemesterChoice] = useState("");
   const [tagline, setTagline] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
 
@@ -47,17 +50,24 @@ export default function ProfilePage() {
   const [newSubjectColor, setNewSubjectColor] = useState<string>(
     SUBJECT_ACCENT_PALETTE[0]
   );
+  const [newSubjectKind, setNewSubjectKind] = useState<"semester" | "elective">("semester");
+  const [newSubjectSemester, setNewSubjectSemester] = useState("");
 
   const [editingSubjectId, setEditingSubjectId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [editingColor, setEditingColor] = useState<string>(
     SUBJECT_ACCENT_PALETTE[0]
   );
+  const [editingKind, setEditingKind] = useState<"semester" | "elective">("semester");
+  const [editingSemester, setEditingSemester] = useState("");
 
   const loadProfileFields = useCallback(() => {
     const storedName = getStoredUserName();
     setName(storedName || user?.displayName || getUserName());
-    setSemester(getUserSemester());
+    const currentSemester = getUserSemester() || "7th semester";
+    setSemester(currentSemester);
+    setSemesterChoice(SEMESTERS.find((option) => option === currentSemester.toLowerCase()) || "other");
+    setNewSubjectSemester(currentSemester);
     setTagline(getUserTagline());
   }, [user?.displayName]);
 
@@ -104,12 +114,29 @@ export default function ProfilePage() {
   const handleSaveProfile = (event: React.FormEvent) => {
     event.preventDefault();
     const trimmedName = name.trim() || user?.displayName || "Learner";
+    const selectedSemester = semester.trim() || (semesterChoice === "other" ? "Custom track" : "7th semester");
     setUserName(trimmedName);
-    setUserSemester(semester);
+    setUserSemester(selectedSemester);
     setUserTagline(tagline.trim());
     setName(trimmedName);
-    setSemester(semester.trim());
-    window.showToast?.("Profile updated", "OK");
+    setSemester(selectedSemester);
+    setSemesterChoice(SEMESTERS.includes(selectedSemester.toLowerCase() as typeof SEMESTERS[number]) ? selectedSemester.toLowerCase() : "other");
+    setNewSubjectSemester(selectedSemester);
+    const semesterIndex = semesterNumber(selectedSemester);
+    const courseTracks = semesterIndex ? getIoEComputerEngineeringCourses(semesterIndex) : [];
+    const existingIds = new Set(subjects.map((subject) => subject.id));
+    const newCourses = courseTracks.filter((course) => !existingIds.has(course.id));
+    if (newCourses.length) {
+      const generalSubject = subjects.find((subject) => subject.id === "general");
+      saveSubjects([
+        ...subjects.filter((subject) => subject.id !== "general"),
+        ...newCourses,
+        ...(generalSubject ? [generalSubject] : []),
+      ]);
+    }
+    window.showToast?.(newCourses.length
+      ? `Profile updated · added ${newCourses.length} IOE Computer Engineering subjects for ${selectedSemester}`
+      : "Profile updated", "OK");
   };
 
   const handleSignIn = async () => {
@@ -154,10 +181,15 @@ export default function ProfilePage() {
       id: nextId,
       name: trimmed.slice(0, 60),
       accentColor: newSubjectColor,
+      kind: newSubjectKind,
+      ...(newSubjectSemester.trim() || semester.trim()
+        ? { semester: (newSubjectSemester.trim() || semester.trim()).slice(0, 40) }
+        : {}),
     };
 
     saveSubjects([...customSubjects, nextTrack, GENERAL_SUBJECT_TRACK]);
     setNewSubjectName("");
+    setNewSubjectKind("semester");
     const nextPaletteIdx =
       (SUBJECT_ACCENT_PALETTE.indexOf(newSubjectColor) + 1) %
       SUBJECT_ACCENT_PALETTE.length;
@@ -169,6 +201,8 @@ export default function ProfilePage() {
     setEditingSubjectId(track.id);
     setEditingName(track.name);
     setEditingColor(track.accentColor);
+    setEditingKind(track.kind || "semester");
+    setEditingSemester(track.semester || semester);
   };
 
   const cancelEditSubject = () => {
@@ -182,7 +216,13 @@ export default function ProfilePage() {
 
     const next = customSubjects.map((track) =>
       track.id === trackId
-        ? { ...track, name: trimmed.slice(0, 60), accentColor: editingColor }
+        ? {
+            ...track,
+            name: trimmed.slice(0, 60),
+            accentColor: editingColor,
+            kind: editingKind,
+            ...(editingSemester.trim() ? { semester: editingSemester.trim().slice(0, 40) } : { semester: undefined }),
+          }
         : track
     );
     saveSubjects([...next, GENERAL_SUBJECT_TRACK]);
@@ -287,8 +327,8 @@ export default function ProfilePage() {
         <div className="border-b border-black/10 pb-4">
           <h2 className="text-xl font-bold">My Subjects</h2>
           <p className="mt-1 text-sm text-[#717269]">
-            Customize the subjects for your current semester. They appear across
-            Notes, Planner, Focus Timer, and Flashcards.
+            Organize your semester subjects and electives. Notes, flashcards,
+            chapters and materials stay attached to the subject you choose.
           </p>
         </div>
 
@@ -311,6 +351,26 @@ export default function ProfilePage() {
               <Plus size={16} />
               Add subject
             </button>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)]">
+            <select
+              aria-label="Subject type"
+              value={newSubjectKind}
+              onChange={(event) => setNewSubjectKind(event.target.value as "semester" | "elective")}
+              className="surface-inset rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#7C6FFF]"
+            >
+              <option value="semester">Semester subject</option>
+              <option value="elective">Elective subject</option>
+            </select>
+            <input
+              value={newSubjectSemester}
+              onChange={(event) => setNewSubjectSemester(event.target.value)}
+              placeholder={newSubjectKind === "elective" ? "Semester (optional)" : "Semester (e.g. 6th semester)"}
+              aria-label="Subject semester"
+              maxLength={40}
+              className="surface-inset rounded-xl px-3.5 py-2.5 text-sm outline-none placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -390,6 +450,25 @@ export default function ProfilePage() {
                       </button>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        aria-label={`Type for ${track.name}`}
+                        value={editingKind}
+                        onChange={(event) => setEditingKind(event.target.value as "semester" | "elective")}
+                        className="surface-card rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-[#7C6FFF]"
+                      >
+                        <option value="semester">Semester subject</option>
+                        <option value="elective">Elective subject</option>
+                      </select>
+                      <input
+                        aria-label={`Semester for ${track.name}`}
+                        value={editingSemester}
+                        onChange={(event) => setEditingSemester(event.target.value)}
+                        placeholder="Semester"
+                        maxLength={40}
+                        className="surface-card w-40 rounded-lg px-2.5 py-1.5 text-xs outline-none placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
                       {SUBJECT_ACCENT_PALETTE.map((color) => {
                         const selected = editingColor === color;
                         return (
@@ -422,6 +501,9 @@ export default function ProfilePage() {
                       />
                       <span className="truncate text-sm font-medium">
                         {track.name}
+                      </span>
+                      <span className="tone-neutral rounded-full border px-2 py-0.5 text-[10px] font-medium">
+                        {track.kind === "elective" ? "Elective" : track.semester || semester || "Semester subject"}
                       </span>
                     </div>
 
@@ -520,14 +602,28 @@ export default function ProfilePage() {
               >
                 Semester / Track
               </label>
-              <input
+              <select
                 id="profile-semester"
+                value={semesterChoice}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setSemesterChoice(value);
+                  setSemester(value === "other" ? "" : value);
+                }}
+                className="surface-inset w-full rounded-xl px-3.5 py-2.5 text-sm outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+              >
+                {SEMESTERS.map((option) => <option key={option} value={option}>{option.replace(/^./, (letter) => letter.toUpperCase())}</option>)}
+                <option value="other">Other / custom track</option>
+              </select>
+              <p className="mt-2 text-xs leading-5 text-[#85867D]">Saving a semester adds its official IOE Computer Engineering subjects with the syllabus PDF in each portal.</p>
+              {semesterChoice === "other" && <input
                 type="text"
                 value={semester}
                 onChange={(event) => setSemester(event.target.value)}
-                placeholder="e.g., 7th Semester"
-                className="surface-inset w-full rounded-xl px-3.5 py-2.5 text-sm outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
-              />
+                placeholder="Enter your track"
+                aria-label="Custom semester or track"
+                className="surface-inset mt-2 w-full rounded-xl px-3.5 py-2.5 text-sm outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+              />}
             </div>
           </div>
 

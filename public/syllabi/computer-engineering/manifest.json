@@ -1,0 +1,500 @@
+﻿{
+    "program":  "Bachelor in Computer Engineering",
+    "institution":  "Institute of Engineering, Tribhuvan University",
+    "curriculumPage":  "https://ioe.tu.edu.np/pages/computer-engineering-curriculum-structure-2635",
+    "downloadedAt":  "2026-12-19",
+    "semesterCount":  8,
+    "documentCount":  49,
+    "documents":  [
+                      {
+                          "semester":  1,
+                          "yearPart":  "Year I, Part I",
+                          "courseCode":  "ENSH 101",
+                          "courseTitle":  "Engineering Mathematics I",
+                          "role":  "course-syllabus",
+                          "file":  "semester-01/S01-ensh-101-engineering-mathematics-i.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_06_14_20_14.pdf",
+                          "sizeBytes":  199879
+                      },
+                      {
+                          "semester":  1,
+                          "yearPart":  "Year I, Part I",
+                          "courseCode":  "ENCT 101",
+                          "courseTitle":  "Computer Programming",
+                          "role":  "course-syllabus",
+                          "file":  "semester-01/S01-enct-101-computer-programming.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_06_14_17_14.pdf",
+                          "sizeBytes":  274560
+                      },
+                      {
+                          "semester":  1,
+                          "yearPart":  "Year I, Part I",
+                          "courseCode":  "ENME 101",
+                          "courseTitle":  "Engineering Drawing",
+                          "role":  "course-syllabus",
+                          "file":  "semester-01/S01-enme-101-engineering-drawing.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_06_14_19_09.pdf",
+                          "sizeBytes":  210473
+                      },
+                      {
+                          "semester":  1,
+                          "yearPart":  "Year I, Part I",
+                          "courseCode":  "ENEX 101",
+                          "courseTitle":  "Fundamental of Electrical and Electronics Engineering",
+                          "role":  "course-syllabus",
+                          "file":  "semester-01/S01-enex-101-fundamental-of-electrical-and-electronics-engineering.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_06_14_18_38.pdf",
+                          "sizeBytes":  203154
+                      },
+                      {
+                          "semester":  1,
+                          "yearPart":  "Year I, Part I",
+                          "courseCode":  "ENSH 102",
+                          "courseTitle":  "Engineering Physics",
+                          "role":  "course-syllabus",
+                          "file":  "semester-01/S01-ensh-102-engineering-physics.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_06_14_20_28.pdf",
+                          "sizeBytes":  212219
+                      },
+                      {
+                          "semester":  1,
+                          "yearPart":  "Year I, Part I",
+                          "courseCode":  "ENME 106",
+                          "courseTitle":  "Engineering Workshop",
+                          "role":  "course-syllabus",
+                          "file":  "semester-01/S01-enme-106-engineering-workshop.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_06_14_20_00.pdf",
+                          "sizeBytes":  204353
+                      },
+                      {
+                          "semester":  2,
+                          "yearPart":  "Year I, Part II",
+                          "courseCode":  "ENSH 151",
+                          "courseTitle":  "Engineering Mathematics II",
+                          "role":  "course-syllabus",
+                          "file":  "semester-02/S02-ensh-151-engineering-mathematics-ii.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_09_01_04.pdf",
+                          "sizeBytes":  210821
+                      },
+                      {
+                          "semester":  2,
+                          "yearPart":  "Year I, Part II",
+                          "courseCode":  "ENCT 151",
+                          "courseTitle":  "Object Oriented Programming",
+                          "role":  "course-syllabus",
+                          "file":  "semester-02/S02-enct-151-object-oriented-programming.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_08_55_17.pdf",
+                          "sizeBytes":  208274
+                      },
+                      {
+                          "semester":  2,
+                          "yearPart":  "Year I, Part II",
+                          "courseCode":  "ENEX 152",
+                          "courseTitle":  "Digital Logic",
+                          "role":  "course-syllabus",
+                          "file":  "semester-02/S02-enex-152-digital-logic.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_08_58_19.pdf",
+                          "sizeBytes":  209259
+                      },
+                      {
+                          "semester":  2,
+                          "yearPart":  "Year I, Part II",
+                          "courseCode":  "ENEX 151",
+                          "courseTitle":  "Electronic Device and Circuits",
+                          "role":  "course-syllabus",
+                          "file":  "semester-02/S02-enex-151-electronic-device-and-circuits.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_08_57_54.pdf",
+                          "sizeBytes":  219209
+                      },
+                      {
+                          "semester":  2,
+                          "yearPart":  "Year I, Part II",
+                          "courseCode":  "ENSH 153",
+                          "courseTitle":  "Engineering Chemistry",
+                          "role":  "course-syllabus",
+                          "file":  "semester-02/S02-ensh-153-engineering-chemistry.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_09_01_32.pdf",
+                          "sizeBytes":  213632
+                      },
+                      {
+                          "semester":  2,
+                          "yearPart":  "Year I, Part II",
+                          "courseCode":  "ENEE 154",
+                          "courseTitle":  "Electrical Circuits and Machines",
+                          "role":  "course-syllabus",
+                          "file":  "semester-02/S02-enee-154-electrical-circuits-and-machines.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_08_57_36.pdf",
+                          "sizeBytes":  230374
+                      },
+                      {
+                          "semester":  3,
+                          "yearPart":  "Year II, Part I",
+                          "courseCode":  "ENSH 201",
+                          "courseTitle":  "Engineering Mathematics III",
+                          "role":  "course-syllabus",
+                          "file":  "semester-03/S03-ensh-201-engineering-mathematics-iii.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_19_08_56.pdf",
+                          "sizeBytes":  335628
+                      },
+                      {
+                          "semester":  3,
+                          "yearPart":  "Year II, Part I",
+                          "courseCode":  "ENSH 204",
+                          "courseTitle":  "Communication English",
+                          "role":  "course-syllabus",
+                          "file":  "semester-03/S03-ensh-204-communication-english.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_19_09_42.pdf",
+                          "sizeBytes":  210420
+                      },
+                      {
+                          "semester":  3,
+                          "yearPart":  "Year II, Part I",
+                          "courseCode":  "ENCT 201",
+                          "courseTitle":  "Computer Graphics and Visualization",
+                          "role":  "course-syllabus",
+                          "file":  "semester-03/S03-enct-201-computer-graphics-and-visualization.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_19_14_38.pdf",
+                          "sizeBytes":  326599
+                      },
+                      {
+                          "semester":  3,
+                          "yearPart":  "Year II, Part I",
+                          "courseCode":  "ENCT 202",
+                          "courseTitle":  "Foundation of Data Science",
+                          "role":  "course-syllabus",
+                          "file":  "semester-03/S03-enct-202-foundation-of-data-science.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_19_14_50.pdf",
+                          "sizeBytes":  210171
+                      },
+                      {
+                          "semester":  3,
+                          "yearPart":  "Year II, Part I",
+                          "courseCode":  "ENCT 203",
+                          "courseTitle":  "Theory of Computation",
+                          "role":  "course-syllabus",
+                          "file":  "semester-03/S03-enct-203-theory-of-computation.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_19_15_02.pdf",
+                          "sizeBytes":  319949
+                      },
+                      {
+                          "semester":  3,
+                          "yearPart":  "Year II, Part I",
+                          "courseCode":  "ENEX 201",
+                          "courseTitle":  "Microprocessors",
+                          "role":  "course-syllabus",
+                          "file":  "semester-03/S03-enex-201-microprocessors.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_19_16_55.pdf",
+                          "sizeBytes":  209211
+                      },
+                      {
+                          "semester":  4,
+                          "yearPart":  "Year II, Part II",
+                          "courseCode":  "ENSH 252",
+                          "courseTitle":  "Numerical Methods",
+                          "role":  "course-syllabus",
+                          "file":  "semester-04/S04-ensh-252-numerical-methods.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_19_10_10.pdf",
+                          "sizeBytes":  211461
+                      },
+                      {
+                          "semester":  4,
+                          "yearPart":  "Year II, Part II",
+                          "courseCode":  "ENEX 252",
+                          "courseTitle":  "Instrumentation",
+                          "role":  "course-syllabus",
+                          "file":  "semester-04/S04-enex-252-instrumentation.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_19_16_01.pdf",
+                          "sizeBytes":  218165
+                      },
+                      {
+                          "semester":  4,
+                          "yearPart":  "Year II, Part II",
+                          "courseCode":  "ENEX 254",
+                          "courseTitle":  "Electromagnetics",
+                          "role":  "course-syllabus",
+                          "file":  "semester-04/S04-enex-254-electromagnetics.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_19_16_31.pdf",
+                          "sizeBytes":  321578
+                      },
+                      {
+                          "semester":  4,
+                          "yearPart":  "Year II, Part II",
+                          "courseCode":  "ENCT 252",
+                          "courseTitle":  "Data Structure and Algorithm",
+                          "role":  "course-syllabus",
+                          "file":  "semester-04/S04-enct-252-data-structure-and-algorithm.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_19_15_28.pdf",
+                          "sizeBytes":  213626
+                      },
+                      {
+                          "semester":  4,
+                          "yearPart":  "Year II, Part II",
+                          "courseCode":  "ENCT 253",
+                          "courseTitle":  "Data Communication",
+                          "role":  "course-syllabus",
+                          "file":  "semester-04/S04-enct-253-data-communication.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_19_15_39.pdf",
+                          "sizeBytes":  211173
+                      },
+                      {
+                          "semester":  4,
+                          "yearPart":  "Year II, Part II",
+                          "courseCode":  "ENCT 254",
+                          "courseTitle":  "Operating System",
+                          "role":  "course-syllabus",
+                          "file":  "semester-04/S04-enct-254-operating-system.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_10_09_19_15_50.pdf",
+                          "sizeBytes":  212111
+                      },
+                      {
+                          "semester":  5,
+                          "yearPart":  "Year III, Part I",
+                          "courseCode":  "ENSH 304",
+                          "courseTitle":  "Probability and Statistics",
+                          "role":  "course-syllabus",
+                          "file":  "semester-05/S05-ensh-304-probability-and-statistics.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_11_10_10_47_06.pdf",
+                          "sizeBytes":  207145
+                      },
+                      {
+                          "semester":  5,
+                          "yearPart":  "Year III, Part I",
+                          "courseCode":  "ENCT 301",
+                          "courseTitle":  "Database Management System",
+                          "role":  "course-syllabus",
+                          "file":  "semester-05/S05-enct-301-database-management-system-course-syllabus.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_11_12_13_08_34.pdf",
+                          "sizeBytes":  213664
+                      },
+                      {
+                          "semester":  5,
+                          "yearPart":  "Year III, Part I",
+                          "courseCode":  "ENCT 301",
+                          "courseTitle":  "Database Management System",
+                          "role":  "micro-syllabus",
+                          "file":  "semester-05/S05-enct-301-database-management-system-micro-syllabus.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENCT301DBMS_2026_03_23_10_45_40.pdf",
+                          "sizeBytes":  474689
+                      },
+                      {
+                          "semester":  5,
+                          "yearPart":  "Year III, Part I",
+                          "courseCode":  "ENCT 302",
+                          "courseTitle":  "Web Application Programming",
+                          "role":  "course-syllabus",
+                          "file":  "semester-05/S05-enct-302-web-application-programming-course-syllabus.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_11_12_13_08_52.pdf",
+                          "sizeBytes":  214431
+                      },
+                      {
+                          "semester":  5,
+                          "yearPart":  "Year III, Part I",
+                          "courseCode":  "ENCT 302",
+                          "courseTitle":  "Web Application Programming",
+                          "role":  "micro-syllabus",
+                          "file":  "semester-05/S05-enct-302-web-application-programming-micro-syllabus.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENCT302Webapplicationprogr_2026_03_23_10_45_56.pdf",
+                          "sizeBytes":  390742
+                      },
+                      {
+                          "semester":  5,
+                          "yearPart":  "Year III, Part I",
+                          "courseCode":  "ENCT 303",
+                          "courseTitle":  "Computer Organization and Architecture",
+                          "role":  "course-syllabus",
+                          "file":  "semester-05/S05-enct-303-computer-organization-and-architecture-course-syllabus.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_11_12_13_09_05.pdf",
+                          "sizeBytes":  211851
+                      },
+                      {
+                          "semester":  5,
+                          "yearPart":  "Year III, Part I",
+                          "courseCode":  "ENCT 303",
+                          "courseTitle":  "Computer Organization and Architecture",
+                          "role":  "micro-syllabus",
+                          "file":  "semester-05/S05-enct-303-computer-organization-and-architecture-micro-syllabus.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENCT303ComputerOrganization_2026_03_23_10_46_10.pdf",
+                          "sizeBytes":  464393
+                      },
+                      {
+                          "semester":  5,
+                          "yearPart":  "Year III, Part I",
+                          "courseCode":  "ENCT 304",
+                          "courseTitle":  "Computer Networks",
+                          "role":  "course-syllabus",
+                          "file":  "semester-05/S05-enct-304-computer-networks-course-syllabus.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_11_12_13_09_18.pdf",
+                          "sizeBytes":  325938
+                      },
+                      {
+                          "semester":  5,
+                          "yearPart":  "Year III, Part I",
+                          "courseCode":  "ENCT 304",
+                          "courseTitle":  "Computer Networks",
+                          "role":  "micro-syllabus",
+                          "file":  "semester-05/S05-enct-304-computer-networks-micro-syllabus.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENCT304ComputerNetworks_2026_03_23_10_46_25.pdf",
+                          "sizeBytes":  536959
+                      },
+                      {
+                          "semester":  5,
+                          "yearPart":  "Year III, Part I",
+                          "courseCode":  "ENCT 325-344",
+                          "courseTitle":  "Elective I",
+                          "role":  "course-syllabus",
+                          "file":  "semester-05/S05-enct-325-344-elective-i.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/2025_11_28_11_03_26.pdf",
+                          "sizeBytes":  953453
+                      },
+                      {
+                          "semester":  6,
+                          "yearPart":  "Year III, Part II",
+                          "courseCode":  "ENCE 356",
+                          "courseTitle":  "Engineering Economics",
+                          "role":  "course-syllabus",
+                          "file":  "semester-06/S06-ence-356-engineering-economics.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENCE356ENGINEERINGECONOMICS_2026_04_21_12_32_29.pdf",
+                          "sizeBytes":  308547
+                      },
+                      {
+                          "semester":  6,
+                          "yearPart":  "Year III, Part II",
+                          "courseCode":  "ENCT 351",
+                          "courseTitle":  "Artificial Intelligence",
+                          "role":  "course-syllabus",
+                          "file":  "semester-06/S06-enct-351-artificial-intelligence.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENCT351ARTIFICIALINTELLIGEN_2026_04_25_10_00_45.pdf",
+                          "sizeBytes":  310703
+                      },
+                      {
+                          "semester":  6,
+                          "yearPart":  "Year III, Part II",
+                          "courseCode":  "ENCT 352",
+                          "courseTitle":  "Software Engineering",
+                          "role":  "course-syllabus",
+                          "file":  "semester-06/S06-enct-352-software-engineering.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENCT352SOFTWAREENGINEERING_2026_04_25_10_01_01.pdf",
+                          "sizeBytes":  314637
+                      },
+                      {
+                          "semester":  6,
+                          "yearPart":  "Year III, Part II",
+                          "courseCode":  "ENCT 353",
+                          "courseTitle":  "Simulation and Modeling",
+                          "role":  "course-syllabus",
+                          "file":  "semester-06/S06-enct-353-simulation-and-modeling.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENCT353SIMULATIONANDMODELI_2026_04_25_10_01_20.pdf",
+                          "sizeBytes":  424361
+                      },
+                      {
+                          "semester":  6,
+                          "yearPart":  "Year III, Part II",
+                          "courseCode":  "ENCT 354",
+                          "courseTitle":  "Minor Project",
+                          "role":  "course-syllabus",
+                          "file":  "semester-06/S06-enct-354-minor-project.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENCT354MINORPROJECT_2026_04_25_10_01_39.pdf",
+                          "sizeBytes":  359914
+                      },
+                      {
+                          "semester":  6,
+                          "yearPart":  "Year III, Part II",
+                          "courseCode":  "ENCT 385-399",
+                          "courseTitle":  "Elective II",
+                          "role":  "course-syllabus",
+                          "file":  "semester-06/S06-enct-385-399-elective-ii.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENCT385-399ElectiveII_2026_04_25_10_02_52.pdf",
+                          "sizeBytes":  1239765
+                      },
+                      {
+                          "semester":  7,
+                          "yearPart":  "Year IV, Part I",
+                          "courseCode":  "ENEX 416",
+                          "courseTitle":  "Digital Signal Analysis and Processing",
+                          "role":  "course-syllabus",
+                          "file":  "semester-07/S07-enex-416-digital-signal-analysis-and-processing.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENEX416DIGITALSIGNALANALYS_2026_12_03_14_38_29.pdf",
+                          "sizeBytes":  149142
+                      },
+                      {
+                          "semester":  7,
+                          "yearPart":  "Year IV, Part I",
+                          "courseCode":  "ENCT 411",
+                          "courseTitle":  "Distributed and Cloud Computing",
+                          "role":  "course-syllabus",
+                          "file":  "semester-07/S07-enct-411-distributed-and-cloud-computing.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENCT411DISTRIBUTEDANDCLOUD_2026_11_12_17_37_39.pdf",
+                          "sizeBytes":  20081
+                      },
+                      {
+                          "semester":  7,
+                          "yearPart":  "Year IV, Part I",
+                          "courseCode":  "ENCT 412",
+                          "courseTitle":  "ICT Project Management",
+                          "role":  "course-syllabus",
+                          "file":  "semester-07/S07-enct-412-ict-project-management.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENCT412ICTPROJECTMANAGEMEN_2026_11_12_17_37_47.pdf",
+                          "sizeBytes":  18055
+                      },
+                      {
+                          "semester":  7,
+                          "yearPart":  "Year IV, Part I",
+                          "courseCode":  "ENEX 417",
+                          "courseTitle":  "Energy, Environment and Social Engineering",
+                          "role":  "course-syllabus",
+                          "file":  "semester-07/S07-enex-417-energy-environment-and-social-engineering.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENEX417ENERGYENVIRONMENTAN_2026_11_12_17_40_11.pdf",
+                          "sizeBytes":  117510
+                      },
+                      {
+                          "semester":  7,
+                          "yearPart":  "Year IV, Part I",
+                          "courseCode":  "ENCT 435-444",
+                          "courseTitle":  "Elective III",
+                          "role":  "course-syllabus",
+                          "file":  "semester-07/S07-enct-435-444-elective-iii.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENCT435-444ElectiveIII_2026_12_07_11_54_32.pdf",
+                          "sizeBytes":  517832
+                      },
+                      {
+                          "semester":  7,
+                          "yearPart":  "Year IV, Part I",
+                          "courseCode":  "ENCT 413",
+                          "courseTitle":  "Project I",
+                          "role":  "course-syllabus",
+                          "file":  "semester-07/S07-enct-413-project-i.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENCT413ProjectI_2026_11_12_17_39_34.pdf",
+                          "sizeBytes":  191529
+                      },
+                      {
+                          "semester":  8,
+                          "yearPart":  "Year IV, Part II",
+                          "courseCode":  "ENCT 463",
+                          "courseTitle":  "Network and Cyber Security",
+                          "role":  "course-syllabus",
+                          "file":  "semester-08/S08-enct-463-network-and-cyber-security.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENCT463NetworkandCyberSec_2026_11_12_17_39_55.pdf",
+                          "sizeBytes":  193157
+                      },
+                      {
+                          "semester":  8,
+                          "yearPart":  "Year IV, Part II",
+                          "courseCode":  "ENCT 465-474",
+                          "courseTitle":  "Elective IV",
+                          "role":  "course-syllabus",
+                          "file":  "semester-08/S08-enct-465-474-elective-iv.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENCT465-474ElectiveIV_2026_11_07_11_59_08.pdf",
+                          "sizeBytes":  374418
+                      },
+                      {
+                          "semester":  8,
+                          "yearPart":  "Year IV, Part II",
+                          "courseCode":  "ENCT 461",
+                          "courseTitle":  "Project II",
+                          "role":  "course-syllabus",
+                          "file":  "semester-08/S08-enct-461-project-ii.pdf",
+                          "sourceUrl":  "https://portal.tu.edu.np/downloads/ENCT461ProjectII_2026_11_12_17_39_47.pdf",
+                          "sizeBytes":  285446
+                      }
+                  ]
+}

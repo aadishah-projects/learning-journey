@@ -2,6 +2,41 @@ export interface SubjectTrack {
   id: string;
   name: string;
   accentColor: string;
+  semester?: string;
+  kind?: "semester" | "elective";
+  chapters?: SubjectChapter[];
+  courseCode?: string;
+  curriculumId?: string;
+  syllabusUrl?: string;
+}
+
+export interface SubjectChapter {
+  id: string;
+  title: string;
+}
+
+export type SubjectResourceType = "link" | "youtube_video" | "file";
+
+export interface SubjectResource {
+  id: string;
+  subjectId: string;
+  type: SubjectResourceType;
+  title: string;
+  topicIds: string[];
+  tags: string[];
+  addedAt: number;
+  updatedAt: number;
+  status?: "uploading" | "ready" | "failed";
+  url?: string;
+  videoId?: string;
+  file?: {
+    storage: "local" | "r2";
+    objectKey?: string;
+    attachmentId?: string;
+    originalName: string;
+    mimeType: string;
+    sizeBytes: number;
+  };
 }
 
 export const GENERAL_SUBJECT_TRACK: SubjectTrack = {
@@ -177,6 +212,7 @@ export interface ChecklistItem {
   title: string;
   description?: string;
   kind: "task" | "read";
+  subjectId?: string;
   completed: boolean;
   resourceUrl?: string;
   attachmentId?: string;
@@ -239,6 +275,7 @@ export type ReviewRating = 1 | 2 | 3 | 4;
 export interface Flashcard {
   id: string;
   subjectId: string;
+  chapterId?: string;
   type: FlashcardType;
   front: string;
   back: string;
@@ -258,6 +295,7 @@ export interface VaultNote {
   id: string;
   title: string;
   subjectId: string;
+  chapterId?: string;
   tags: string[];
   content: string;
   pinned?: boolean;

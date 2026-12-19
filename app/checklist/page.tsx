@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import type { FormEvent } from "react";
 import { BookOpen, Check, ExternalLink, FileText, Plus, Trash2 } from "lucide-react";
 import { getPdfAttachment, removePdfAttachment, savePdfAttachment } from "@/lib/pdfAttachments";
@@ -9,6 +10,8 @@ import { getChecklistItems, setChecklistItems, type ChecklistItem } from "@/lib/
 type Filter = "all" | "task" | "read" | "done";
 
 export default function ChecklistPage() {
+  const searchParams = useSearchParams();
+  const focusedSubjectId = searchParams.get("subject") || "";
   const [items, setItems] = useState<ChecklistItem[]>([]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -48,11 +51,13 @@ export default function ChecklistPage() {
   useEffect(() => () => objectUrls.current.forEach((url) => URL.revokeObjectURL(url)), []);
 
   const filtered = useMemo(() => items.filter((item) => {
+    if (focusedSubjectId && item.subjectId !== focusedSubjectId) return false;
     if (filter === "done") return item.completed;
     if (filter === "task" || filter === "read") return item.kind === filter && !item.completed;
     return !item.completed;
-  }), [items, filter]);
-  const completed = items.filter((item) => item.completed).length;
+  }), [items, filter, focusedSubjectId]);
+  const scopedItems = focusedSubjectId ? items.filter((item) => item.subjectId === focusedSubjectId) : items;
+  const completed = scopedItems.filter((item) => item.completed).length;
   const save = (next: ChecklistItem[]) => { itemsRef.current = next; setItems(next); setChecklistItems(next); };
 
   const addItem = async (event: FormEvent<HTMLFormElement>) => {
@@ -84,7 +89,7 @@ export default function ChecklistPage() {
       window.showToast?.("Could not save that PDF in this browser", "ERR");
       return;
     }
-    const item: ChecklistItem = { id, title: trimmed, description: description.trim() || undefined, kind, completed: false, resourceUrl: normalizedUrl || undefined, attachmentId, createdAt: Date.now() };
+    const item: ChecklistItem = { id, title: trimmed, description: description.trim() || undefined, kind, completed: false, subjectId: focusedSubjectId || undefined, resourceUrl: normalizedUrl || undefined, attachmentId, createdAt: Date.now() };
     save([item, ...itemsRef.current]);
     if (pdfFile && attachmentId) {
       const url = URL.createObjectURL(pdfFile);
@@ -115,7 +120,7 @@ export default function ChecklistPage() {
   };
   useEffect(() => () => { if (holdTimer.current) clearTimeout(holdTimer.current); }, []);
 
-  const counts = { all: items.filter((item) => !item.completed).length, task: items.filter((item) => item.kind === "task" && !item.completed).length, read: items.filter((item) => item.kind === "read" && !item.completed).length, done: completed };
+  const counts = { all: scopedItems.filter((item) => !item.completed).length, task: scopedItems.filter((item) => item.kind === "task" && !item.completed).length, read: scopedItems.filter((item) => item.kind === "read" && !item.completed).length, done: completed };
   const filters: { key: Filter; label: string }[] = [{ key: "all", label: "Up next" }, { key: "task", label: "To do" }, { key: "read", label: "To read" }, { key: "done", label: "Done" }];
 
   return <div className="mx-auto max-w-5xl space-y-5">

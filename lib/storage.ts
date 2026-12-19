@@ -1284,6 +1284,10 @@ function normalizeChecklistItems(raw: unknown): ChecklistItem[] {
       createdAt: coerceTimestampMs(item.createdAt, Date.now()),
     };
 
+    if (typeof item.subjectId === "string" && item.subjectId) {
+      normalized.subjectId = item.subjectId;
+    }
+
     if (typeof item.description === "string" && item.description) {
       normalized.description = item.description;
     }
@@ -1670,6 +1674,9 @@ function normalizeFlashcards(raw: unknown): Flashcard[] {
         typeof item.subjectId === "string" && item.subjectId
           ? item.subjectId
           : "general",
+      ...(typeof item.chapterId === "string" && item.chapterId
+        ? { chapterId: item.chapterId }
+        : {}),
       type: validTypes.has(item.type as FlashcardType)
         ? (item.type as FlashcardType)
         : "qa",
@@ -1738,6 +1745,9 @@ function normalizeVaultNotes(raw: unknown): VaultNote[] {
         typeof item.subjectId === "string" && item.subjectId
           ? item.subjectId
           : "general",
+      ...(typeof item.chapterId === "string" && item.chapterId
+        ? { chapterId: item.chapterId }
+        : {}),
       tags: Array.isArray(item.tags)
         ? item.tags.filter((t): t is string => typeof t === "string")
         : [],
@@ -1886,6 +1896,24 @@ function normalizeUserSubjects(raw: unknown): SubjectTrack[] {
       id,
       name: name.slice(0, 60),
       accentColor,
+      ...(typeof item.semester === "string" && item.semester.trim()
+        ? { semester: item.semester.trim().slice(0, 40) }
+        : {}),
+      kind: item.kind === "elective" ? "elective" : "semester",
+      ...(typeof item.courseCode === "string" && item.courseCode.trim()
+        ? { courseCode: item.courseCode.trim().slice(0, 40) }
+        : {}),
+      ...(item.curriculumId === "ioe-computer-engineering"
+        ? { curriculumId: item.curriculumId }
+        : {}),
+      ...(typeof item.syllabusUrl === "string" && item.syllabusUrl.startsWith("/syllabi/computer-engineering/")
+        ? { syllabusUrl: item.syllabusUrl.slice(0, 300) }
+        : {}),
+      ...(Array.isArray(item.chapters)
+        ? { chapters: item.chapters.filter((chapter): chapter is { id: string; title: string } =>
+            isPlainRecord(chapter) && typeof chapter.id === "string" && typeof chapter.title === "string"
+          ).slice(0, 200).map((chapter) => ({ id: chapter.id.slice(0, 100), title: chapter.title.slice(0, 120) })) }
+        : {}),
     });
   }
 

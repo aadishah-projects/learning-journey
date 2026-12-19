@@ -95,7 +95,7 @@ function generateId(): string {
   return `asgn-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export default function AssignmentTracker() {
+export default function AssignmentTracker({ initialSubjectFilter = "all" }: { initialSubjectFilter?: string }) {
   const { subjects, getTrack } = useUserSubjects();
   const [mounted, setMounted] = useState(false);
   const [nowMs, setNowMs] = useState<number>(0);
@@ -103,7 +103,7 @@ export default function AssignmentTracker() {
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<AssignmentStatus | "all" | "active">("all");
-  const [subjectFilter, setSubjectFilter] = useState<string>("all");
+  const [subjectFilter, setSubjectFilter] = useState<string>(initialSubjectFilter);
   const [kindFilter, setKindFilter] = useState<AssignmentKind | "all">("all");
 
   const [formOpen, setFormOpen] = useState(false);
@@ -161,7 +161,7 @@ export default function AssignmentTracker() {
     setEditingId(null);
     setDraft({
       ...DEFAULT_DRAFT,
-      subjectId: subjects[0]?.id || "general",
+      subjectId: subjectFilter !== "all" ? subjectFilter : subjects[0]?.id || "general",
     });
     setFormOpen(true);
   };
@@ -551,6 +551,7 @@ export default function AssignmentTracker() {
         </select>
 
         <select
+          disabled={initialSubjectFilter !== "all"}
           value={subjectFilter}
           onChange={(e) => setSubjectFilter(e.target.value)}
           aria-label="Filter by category"

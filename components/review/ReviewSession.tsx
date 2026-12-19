@@ -19,6 +19,7 @@ import {
 import { addActivityLog, updateStreak } from "@/lib/storage";
 import type { Flashcard, ReviewRating } from "@/lib/types";
 import { useUserSubjects } from "@/lib/useUserSubjects";
+import { getSubjectChapterOptions } from "@/lib/subjectChapters";
 
 export interface ReviewSessionProps {
   initialQueue: Flashcard[];
@@ -97,7 +98,7 @@ export default function ReviewSession({
   onUpdateCard,
   onExit,
 }: ReviewSessionProps) {
-  const { getTrack } = useUserSubjects();
+  const { getTrack, subjects } = useUserSubjects();
   const [queue, setQueue] = useState<Flashcard[]>(() => initialQueue);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
@@ -277,6 +278,9 @@ export default function ReviewSession({
   }
 
   const track = getTrack(currentCard.subjectId);
+  const chapterName = currentCard.chapterId
+    ? getSubjectChapterOptions(currentCard.subjectId, subjects).find((chapter) => chapter.id === currentCard.chapterId)?.title
+    : undefined;
   const isRequeued = Boolean(requeuedIds[currentCard.id]);
 
   return (
@@ -322,6 +326,7 @@ export default function ReviewSession({
             <span className="tone-neutral rounded-full border px-2.5 py-1 text-[11px] font-medium">
               {currentCard.type === "cloze" ? "Cloze" : "Q & A"}
             </span>
+            {chapterName && <span className="tone-violet rounded-full border px-2.5 py-1 text-[11px] font-medium">{chapterName}</span>}
             {isRequeued && (
               <span className="tone-amber inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold">
                 <RotateCcw size={11} />
@@ -339,53 +344,36 @@ export default function ReviewSession({
           </div>
         </div>
 
-        <div className="py-8">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#717269]">
-            {currentCard.type === "cloze" ? "Cloze Prompt" : "Question"}
-          </p>
-
-          {currentCard.type === "cloze" && parsedCloze ? (
-            <div className="text-lg font-medium leading-8 sm:text-xl">
-              {isFlipped
-                ? parsedCloze.revealedText
-                : renderMaskedCloze(parsedCloze.maskedText)}
+        <div className="grid py-8 [perspective:1100px]" aria-live="polite">
+          <div
+            aria-hidden={isFlipped}
+            className="col-start-1 row-start-1 transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
+            style={{ transform: isFlipped ? "rotateY(-180deg)" : "rotateY(0deg)", backfaceVisibility: "hidden" }}
+          >
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#717269]">
+              {currentCard.type === "cloze" ? "Cloze Prompt" : "Question"}
+            </p>
+            {currentCard.type === "cloze" && parsedCloze ? (
+              <div className="text-lg font-medium leading-8 sm:text-xl">{renderMaskedCloze(parsedCloze.maskedText)}</div>
+            ) : (
+              <div className="whitespace-pre-wrap text-lg font-medium leading-8 sm:text-xl">{currentCard.front}</div>
+            )}
+          </div>
+          <div
+            aria-hidden={!isFlipped}
+            className="col-start-1 row-start-1 transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
+            style={{ transform: isFlipped ? "rotateY(0deg)" : "rotateY(180deg)", backfaceVisibility: "hidden" }}
+          >
+            <span className="tone-emerald mb-2 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold">
+              <Sparkles size={12} /> {currentCard.type === "cloze" ? "Revealed" : "Answer"}
+            </span>
+            <div className="surface-inset mt-2 whitespace-pre-wrap rounded-xl p-4 text-base leading-7">
+              {currentCard.type === "cloze" && parsedCloze ? parsedCloze.revealedText : currentCard.back}
             </div>
-          ) : (
-            <div className="whitespace-pre-wrap text-lg font-medium leading-8 sm:text-xl">
-              {currentCard.front}
-            </div>
-          )}
-
-          {isFlipped && (
-            <div className="mt-6 border-t border-black/10 pt-6">
-              {currentCard.type === "cloze" ? (
-                currentCard.back.trim() ? (
-                  <>
-                    <span className="tone-emerald mb-2 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold">
-                      <Sparkles size={12} />
-                      Context &amp; Notes
-                    </span>
-                    <p className="mt-2 whitespace-pre-wrap text-base leading-7 text-[#717269]">
-                      {currentCard.back}
-                    </p>
-                  </>
-                ) : (
-                  <span className="tone-emerald inline-flex rounded-full border px-2.5 py-1 text-xs font-medium">
-                    Cloze revealed — rate how well you recalled the missing term(s).
-                  </span>
-                )
-              ) : (
-                <>
-                  <span className="tone-emerald mb-2 inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold">
-                    Answer
-                  </span>
-                  <div className="surface-inset mt-2 whitespace-pre-wrap rounded-xl p-4 text-base leading-7">
-                    {currentCard.back}
-                  </div>
-                </>
-              )}
-            </div>
-          )}
+            {currentCard.type === "cloze" && currentCard.back.trim() && (
+              <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-[#717269]">{currentCard.back}</p>
+            )}
+          </div>
         </div>
 
         {currentCard.tags.length > 0 && (

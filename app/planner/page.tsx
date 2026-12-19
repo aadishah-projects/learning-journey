@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import type { ComponentType } from "react";
 import {
   AlertTriangle,
@@ -43,6 +44,8 @@ const RELEVANT_KPI_KEYS = new Set<string>([
 ]);
 
 export default function PlannerPage() {
+  const searchParams = useSearchParams();
+  const focusedSubjectId = searchParams.get("subject") || "all";
   const [mounted, setMounted] = useState(false);
   const [kpis, setKpis] = useState<PlannerKpis>(DEFAULT_KPIS);
 
@@ -140,7 +143,7 @@ export default function PlannerPage() {
 
       <section className="grid grid-cols-1 gap-6 xl:grid-cols-12 xl:items-start">
         <div className="xl:col-span-7">
-          <AssignmentTracker />
+          <AssignmentTracker key={focusedSubjectId} initialSubjectFilter={focusedSubjectId} />
         </div>
         <div id="focus-timer-panel-slot" className="min-w-0 xl:col-span-5" />
       </section>

@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Layers, Sparkles, Tag, X } from "lucide-react";
 import { createFlashcard, parseCloze } from "@/lib/srs";
-import { getFlashcards, setFlashcards } from "@/lib/storage";
+import { getFlashcards, getUserSemester, setFlashcards, setUserSemester } from "@/lib/storage";
 import type { Flashcard, FlashcardType } from "@/lib/types";
+import { getSubjectChapterOptions } from "@/lib/subjectChapters";
+import { sameSemester, SEMESTERS } from "@/lib/semesters";
 import {
   useUserSubjects,
   withSelectedSubjectOption,
@@ -15,6 +17,7 @@ export interface CreateFlashcardModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialDraft?: Partial<FlashcardDraft> & { subjectId?: string };
+  lockSubject?: boolean;
   editingCard?: Flashcard | null;
   onCreated?: (card: Flashcard) => void;
   onSaved?: (card: Flashcard) => void;
@@ -31,12 +34,16 @@ export default function CreateFlashcardModal({
   isOpen,
   onClose,
   initialDraft,
+  lockSubject = false,
   editingCard,
   onCreated,
   onSaved,
 }: CreateFlashcardModalProps) {
   const { subjects } = useUserSubjects();
   const [subjectId, setSubjectId] = useState("general");
+  const [semester, setSemester] = useState("7th semester");
+  const [chapterUnit, setChapterUnit] = useState("");
+  const [chapterId, setChapterId] = useState("");
   const [type, setType] = useState<FlashcardType>("qa");
   const [front, setFront] = useState("");
   const [back, setBack] = useState("");
@@ -47,7 +54,12 @@ export default function CreateFlashcardModal({
   useEffect(() => {
     if (!isOpen) return;
     if (editingCard) {
+      setSemester(getUserSemester() || "7th semester");
       setSubjectId(editingCard.subjectId || "general");
+      const editingChapters = getSubjectChapterOptions(editingCard.subjectId || "general", subjects);
+      const editingChapter = editingChapters.find((chapter) => chapter.id === editingCard.chapterId);
+      setChapterUnit(editingChapter?.unit || "");
+      setChapterId(editingCard.chapterId || "");
       setType(editingCard.type);
       setFront(editingCard.front);
       setBack(editingCard.back);
@@ -57,14 +69,23 @@ export default function CreateFlashcardModal({
       return;
     }
 
-    setSubjectId(initialDraft?.subjectId || "general");
+    const currentSemester = getUserSemester() || "7th semester";
+    const semesterSubject = subjects.find((track) => track.id !== "general" && sameSemester(track.semester, currentSemester));
+    const firstSubject = semesterSubject || subjects.find((track) => track.id !== "general");
+    const nextSubjectId = initialDraft?.subjectId || firstSubject?.id || "general";
+    setSemester(currentSemester);
+    setSubjectId(nextSubjectId);
+    const initialChapters = getSubjectChapterOptions(nextSubjectId, subjects);
+    const initialChapter = initialChapters.find((chapter) => chapter.id === initialDraft?.chapterId);
+    setChapterUnit(initialChapter?.unit || "");
+    setChapterId(initialDraft?.chapterId || "");
     setType(initialDraft?.type ?? "qa");
     setFront(initialDraft?.front ?? "");
     setBack(initialDraft?.back ?? "");
     setTagsInput((initialDraft?.tags ?? []).join(", "));
     setSourceNoteId(initialDraft?.sourceNoteId);
     setError("");
-  }, [editingCard, initialDraft, isOpen]);
+  }, [editingCard, initialDraft, isOpen, subjects]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -79,10 +100,28 @@ export default function CreateFlashcardModal({
   }, [isOpen, onClose]);
 
   const parsedCloze = useMemo(() => parseCloze(front), [front]);
+  const subjectOptions = useMemo(() => {
+    const inSemester = subjects.filter((track) => track.id !== "general" && sameSemester(track.semester, semester));
+    if (!inSemester.length) return subjects;
+    const general = subjects.find((track) => track.id === "general");
+    return general ? [general, ...inSemester] : inSemester;
+  }, [semester, subjects]);
 
   if (!isOpen) return null;
 
   const isEditing = Boolean(editingCard);
+  const chapterOptions = getSubjectChapterOptions(subjectId, subjects);
+  const chapterUnits = Array.from(new Set(chapterOptions.map((chapter) => chapter.unit)));
+  const topicsInUnit = chapterOptions.filter((chapter) => chapter.unit === chapterUnit);
+
+  const changeSemester = (value: string) => {
+    setSemester(value);
+    setUserSemester(value);
+    setChapterUnit("");
+    setChapterId("");
+    const nextSubject = subjects.find((track) => track.id !== "general" && sameSemester(track.semester, value));
+    if (nextSubject) setSubjectId(nextSubject.id);
+  };
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -125,6 +164,7 @@ export default function CreateFlashcardModal({
       const updated: Flashcard = {
         ...editingCard,
         subjectId: subjectId || "general",
+        chapterId: chapterId || undefined,
         type,
         front: trimmedFront,
         back: trimmedBack,
@@ -146,6 +186,7 @@ export default function CreateFlashcardModal({
       {
         id: generateCardId(),
         subjectId: subjectId || "general",
+        chapterId: chapterId || undefined,
         type,
         front: trimmedFront,
         back: trimmedBack,
@@ -202,21 +243,28 @@ export default function CreateFlashcardModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+            <div>
+              <label htmlFor="fc-semester" className="mb-1.5 block text-xs font-semibold text-[#717269]">Semester</label>
+              <select id="fc-semester" value={semester} onChange={(event) => changeSemester(event.target.value)} className="surface-inset w-full rounded-xl px-3 py-2.5 text-sm outline-none transition focus:border-[#7C6FFF]">
+                {SEMESTERS.map((option) => <option key={option} value={option}>{option.replace(/^./, (letter) => letter.toUpperCase())}</option>)}
+              </select>
+            </div>
             <div>
               <label
                 htmlFor="fc-subject"
                 className="mb-1.5 block text-xs font-semibold text-[#717269]"
               >
-                Category
+                Subject
               </label>
               <select
                 id="fc-subject"
+                disabled={lockSubject}
                 value={subjectId}
-                onChange={(event) => setSubjectId(event.target.value)}
+                onChange={(event) => { setSubjectId(event.target.value); setChapterId(""); setChapterUnit(""); }}
                 className="surface-inset w-full rounded-xl px-3 py-2.5 text-sm outline-none transition focus:border-[#7C6FFF]"
               >
-                {withSelectedSubjectOption(subjects, subjectId).map((track) => (
+                {withSelectedSubjectOption(subjectOptions, subjectId).map((track) => (
                   <option key={track.id} value={track.id}>
                     {track.name}
                   </option>
@@ -259,6 +307,20 @@ export default function CreateFlashcardModal({
                 </button>
               </div>
             </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[#717269]">Chapter (optional)</label>
+            {chapterUnits.length ? <div className="grid gap-3 sm:grid-cols-2">
+              <select aria-label="Choose syllabus unit" value={chapterUnit} onChange={(event) => { setChapterUnit(event.target.value); setChapterId(""); }} className="surface-inset w-full rounded-xl px-3 py-2.5 text-sm outline-none transition focus:border-[#7C6FFF]">
+                <option value="">Choose a unit</option>
+                {chapterUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+              </select>
+              <select id="fc-chapter" aria-label="Choose chapter topic" value={chapterId} disabled={!chapterUnit} onChange={(event) => setChapterId(event.target.value)} className="surface-inset w-full rounded-xl px-3 py-2.5 text-sm outline-none transition focus:border-[#7C6FFF] disabled:cursor-not-allowed disabled:opacity-55">
+                <option value="">{chapterUnit ? "Choose a topic" : "Choose a unit first"}</option>
+                {topicsInUnit.map((chapter) => <option key={chapter.id} value={chapter.id}>{chapter.title}</option>)}
+              </select>
+            </div> : <p className="surface-inset rounded-xl px-3 py-3 text-xs leading-5 text-[#85867D]">Add chapters in this subject portal to organize cards by topic.</p>}
           </div>
 
           <div>

@@ -38,6 +38,7 @@ export type MarkdownBlock =
 
 export interface FlashcardDraft {
   subjectId: string;
+  chapterId?: string;
   type: "qa" | "cloze";
   front: string;
   back: string;
@@ -828,6 +829,7 @@ export function noteExcerptToFlashcardDraft(
     if (hasValidClozeSyntax(trimmedSelection)) {
       return {
         subjectId: note.subjectId || "general",
+        ...(note.chapterId ? { chapterId: note.chapterId } : {}),
         type: "cloze",
         front: trimmedSelection,
         back: note.title,
@@ -838,6 +840,7 @@ export function noteExcerptToFlashcardDraft(
 
     return {
       subjectId: note.subjectId || "general",
+      ...(note.chapterId ? { chapterId: note.chapterId } : {}),
       type: "qa",
       front: note.title ? `${note.title} — Key Concept` : "Key Concept",
       back: trimmedSelection,
@@ -857,6 +860,7 @@ export function noteExcerptToFlashcardDraft(
 
   return {
     subjectId: note.subjectId || "general",
+    ...(note.chapterId ? { chapterId: note.chapterId } : {}),
     type: "qa",
     front: note.title || "Untitled Note",
     back: firstMeaningful,
@@ -876,6 +880,7 @@ export function formatNoteAsMarkdownFile(note: VaultNote): {
   const filename = `${slug || `note-${note.id}`}.md`;
 
   const lines: string[] = [`# ${note.title || "Untitled Note"}`];
+  if (note.chapterId) lines.push(`Chapter: ${note.chapterId}`);
   if (note.tags.length > 0) {
     lines.push(`Tags: ${note.tags.map((t) => `#${t}`).join(" ")}`);
   }

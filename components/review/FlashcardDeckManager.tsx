@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ComponentType } from "react";
 import {
   CheckCircle2,
@@ -22,6 +22,7 @@ import {
 } from "@/lib/srs";
 import { setFlashcards } from "@/lib/storage";
 import type { Flashcard } from "@/lib/types";
+import { getSubjectChapterOptions } from "@/lib/subjectChapters";
 import {
   useUserSubjects,
   withSelectedSubjectOption,
@@ -31,6 +32,7 @@ export interface FlashcardDeckManagerProps {
   cards: Flashcard[];
   nowMs: number;
   subjectFilter: string;
+  subjectFilterLocked?: boolean;
   onSubjectFilterChange: (subjectId: string) => void;
   onStartSession: (dueCards: Flashcard[]) => void;
   onCardsChange: (cards: Flashcard[]) => void;
@@ -60,6 +62,7 @@ export default function FlashcardDeckManager({
   cards,
   nowMs,
   subjectFilter,
+  subjectFilterLocked = false,
   onSubjectFilterChange,
   onStartSession,
   onCardsChange,
@@ -67,16 +70,19 @@ export default function FlashcardDeckManager({
   const { subjects, getTrack } = useUserSubjects();
   const [searchQuery, setSearchQuery] = useState("");
   const [dueOnly, setDueOnly] = useState(false);
+  const [chapterFilter, setChapterFilter] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCard, setEditingCard] = useState<Flashcard | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const chapterOptions = subjectFilter === "all" ? [] : getSubjectChapterOptions(subjectFilter, subjects);
+
+  useEffect(() => setChapterFilter(""), [subjectFilter]);
 
   const deckStats = useMemo(() => getDeckStats(cards, nowMs), [cards, nowMs]);
 
-  const dueCardsForFilter = useMemo(
-    () => getDueCards(cards, nowMs, subjectFilter),
-    [cards, nowMs, subjectFilter]
-  );
+  const dueCardsForFilter = useMemo(() => getDueCards(cards, nowMs, subjectFilter)
+    .filter((card) => !chapterFilter || (chapterFilter === "__none__" ? !card.chapterId : card.chapterId === chapterFilter)),
+  [cards, chapterFilter, nowMs, subjectFilter]);
 
   const filteredCards = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -85,6 +91,7 @@ export default function FlashcardDeckManager({
         if (subjectFilter !== "all" && card.subjectId !== subjectFilter) {
           return false;
         }
+        if (chapterFilter && (chapterFilter === "__none__" ? card.chapterId : card.chapterId !== chapterFilter)) return false;
         if (dueOnly && Number.isFinite(card.dueAt) && card.dueAt > nowMs) {
           return false;
         }
@@ -103,7 +110,7 @@ export default function FlashcardDeckManager({
         if (aDue !== bDue) return aDue - bDue;
         return b.updatedAt - a.updatedAt;
       });
-  }, [cards, dueOnly, getTrack, nowMs, searchQuery, subjectFilter]);
+  }, [cards, chapterFilter, dueOnly, getTrack, nowMs, searchQuery, subjectFilter]);
 
   const handleOpenCreate = () => {
     setEditingCard(null);
@@ -209,6 +216,7 @@ export default function FlashcardDeckManager({
           <div className="flex flex-wrap items-center gap-2.5">
             <select
               aria-label="Filter by category"
+              disabled={subjectFilterLocked}
               value={subjectFilter}
               onChange={(event) => onSubjectFilterChange(event.target.value)}
               className="surface-inset rounded-xl px-3 py-2.5 text-sm outline-none transition focus:border-[#7C6FFF]"
@@ -222,6 +230,14 @@ export default function FlashcardDeckManager({
                 )
               )}
             </select>
+
+            {subjectFilter !== "all" && (
+              <select aria-label="Filter flashcards by chapter" value={chapterFilter} onChange={(event) => setChapterFilter(event.target.value)} className="surface-inset max-w-56 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#7C6FFF]">
+                <option value="">All chapters</option>
+                <option value="__none__">No chapter</option>
+                {chapterOptions.map((chapter) => <option key={chapter.id} value={chapter.id}>{chapter.title}</option>)}
+              </select>
+            )}
 
             <button
               type="button"
@@ -290,6 +306,7 @@ export default function FlashcardDeckManager({
                         <span className="tone-neutral rounded-full border px-2 py-0.5 text-[11px] font-medium">
                           {card.type === "cloze" ? "Cloze" : "Q & A"}
                         </span>
+                        {card.chapterId && <span className="tone-violet rounded-full border px-2 py-0.5 text-[11px] font-medium">{chapterOptions.find((chapter) => chapter.id === card.chapterId)?.title || "Chapter"}</span>}
                         <span
                           className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${dueBadge.toneClass}`}
                         >
@@ -385,9 +402,11 @@ export default function FlashcardDeckManager({
             ? undefined
             : {
                 subjectId: subjectFilter !== "all" ? subjectFilter : "general",
+                ...(chapterFilter && chapterFilter !== "__none__" ? { chapterId: chapterFilter } : {}),
               }
         }
         editingCard={editingCard}
+        lockSubject={subjectFilterLocked}
         onSaved={(saved) => {
           onCardsChange(
             editingCard

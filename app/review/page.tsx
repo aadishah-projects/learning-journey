@@ -1,18 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import FlashcardDeckManager from "@/components/review/FlashcardDeckManager";
 import ReviewSession from "@/components/review/ReviewSession";
 import { getFlashcards, KEYS, setFlashcards } from "@/lib/storage";
 import type { Flashcard } from "@/lib/types";
 
 export default function ReviewPage() {
+  const searchParams = useSearchParams();
+  const subjectFilterLocked = Boolean(searchParams.get("subject"));
   const [mounted, setMounted] = useState(false);
   const [cards, setCards] = useState<Flashcard[]>([]);
   const [nowMs, setNowMs] = useState(0);
   const [subjectFilter, setSubjectFilter] = useState("all");
   const [mode, setMode] = useState<"deck" | "session">("deck");
   const [sessionQueue, setSessionQueue] = useState<Flashcard[]>([]);
+
+  useEffect(() => {
+    setSubjectFilter(searchParams.get("subject") || "all");
+  }, [searchParams]);
 
   const refreshFromStorage = useCallback(() => {
     setCards(getFlashcards());
@@ -96,6 +103,7 @@ export default function ReviewPage() {
           cards={cards}
           nowMs={nowMs}
           subjectFilter={subjectFilter}
+          subjectFilterLocked={subjectFilterLocked}
           onSubjectFilterChange={setSubjectFilter}
           onStartSession={handleStartSession}
           onCardsChange={(nextCards) => {
