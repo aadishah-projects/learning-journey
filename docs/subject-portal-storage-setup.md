@@ -47,4 +47,8 @@ Use a Firebase service account for the same project as client authentication. Th
 - Signed-in files upload directly to the private bucket using a 10-minute signed upload URL. Opening a file uses an owner-checked, 5-minute signed read URL.
 - The API returns a clear setup error until Firebase Admin and R2 environment values are present.
 
+## Firebase Admin runtime compatibility
+
+`firebase-admin` currently brings in `jwks-rsa`, whose CommonJS entry point calls `require("jose")`. `jose` 6 is ESM-only, which caused the Vercel Node function to crash before the storage route could return JSON. `package.json` pins the nested `firebase-admin → jwks-rsa → jose` dependency to `jose` 5.10.0, which provides a CommonJS export. Keep this override until the upstream dependency chain fixes the mismatch; verify it with `npm ls firebase-admin jwks-rsa jose` when upgrading.
+
 Cloudflare's published R2 free allowance currently covers 10 GB-month of Standard storage, 1 million Class A operations and 10 million Class B operations monthly, with no egress charge. Recheck [R2 pricing](https://developers.cloudflare.com/r2/pricing/) before deployment and keep usage alerts enabled.

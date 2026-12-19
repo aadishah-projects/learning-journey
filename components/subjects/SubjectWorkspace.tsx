@@ -38,6 +38,14 @@ type AddKind = "link" | "file";
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const EMPTY_UNITS: never[] = [];
 
+async function readApiResponse<T extends { error?: string }>(response: Response): Promise<T> {
+  try {
+    return await response.json() as T;
+  } catch {
+    throw new Error(`The server returned an invalid response (HTTP ${response.status}). Please retry.`);
+  }
+}
+
 export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -267,7 +275,7 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
             body: JSON.stringify({ subjectId, fileName: file.name, mimeType: file.type || mimeFromName(file.name), sizeBytes: file.size }),
           });
-          const signedData = await signed.json() as { error?: string; resourceId?: string; objectKey?: string; uploadUrl?: string };
+          const signedData = await readApiResponse<{ error?: string; resourceId?: string; objectKey?: string; uploadUrl?: string }>(signed);
           if (!signed.ok || !signedData.resourceId || !signedData.objectKey || !signedData.uploadUrl) {
             throw new Error(signedData.error || "Could not prepare file upload.");
           }
@@ -347,7 +355,7 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
             body: JSON.stringify({ subjectId, resourceId: resource.id }),
           });
-          const data = await response.json() as { readUrl?: string; error?: string };
+          const data = await readApiResponse<{ readUrl?: string; error?: string }>(response);
           if (!response.ok || !data.readUrl) throw new Error(data.error || "Could not open this file.");
           url = data.readUrl;
         } else {
@@ -371,7 +379,7 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
           body: JSON.stringify({ subjectId, resourceId: resource.id }),
         });
-        const data = await response.json() as { error?: string };
+        const data = await readApiResponse<{ error?: string }>(response);
         if (!response.ok) throw new Error(data.error || "Could not remove this file.");
       } else {
         if (resource.file?.attachmentId) await removePdfAttachment(resource.file.attachmentId);
