@@ -68,7 +68,10 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
   const [url, setUrl] = useState("");
   const [title, setTitle] = useState("");
   const [topicSelection, setTopicSelection] = useState("");
+  const [lessonSelection, setLessonSelection] = useState("");
+  const [customLesson, setCustomLesson] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [lessonFilter, setLessonFilter] = useState("");
   const [saving, setSaving] = useState(false);
   const [workingLabel, setWorkingLabel] = useState("");
   const [playingVideo, setPlayingVideo] = useState<SubjectResource | null>(null);
@@ -94,6 +97,11 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
   useEffect(() => () => {
     if (openedMaterial?.url.startsWith("blob:")) URL.revokeObjectURL(openedMaterial.url);
   }, [openedMaterial?.url]);
+
+  useEffect(() => {
+    setSearch("");
+    setLessonFilter("");
+  }, [subjectId]);
 
   const refreshResources = useCallback(async () => {
     setReady(false);
@@ -124,22 +132,29 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
     () => new Map(topics.map((topic) => [topic.id, topic.title])),
     [topics]
   );
+  const lessonOptions = useMemo(
+    () => [...new Set(resources.flatMap((resource) => resource.tags).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
+    [resources]
+  );
   const visibleResources = useMemo(() => {
     const query = search.trim().toLowerCase();
     const type = searchParams.get("type") as MaterialFilter | null;
     return resources.filter((resource) => {
       if (type && resourceCategory(resource) !== type) return false;
+      if (lessonFilter && !resource.tags.includes(lessonFilter)) return false;
       if (!query) return true;
-      return [resource.title, resource.url, ...resource.topicIds.map((id) => topicNameById.get(id) || "")]
+      return [resource.title, resource.url, ...resource.tags, ...resource.topicIds.map((id) => topicNameById.get(id) || "")]
         .some((value) => value?.toLowerCase().includes(query));
     });
-  }, [resources, search, searchParams, topicNameById]);
+  }, [resources, search, searchParams, topicNameById, lessonFilter]);
   const inboxCount = resources.filter((resource) => resource.topicIds.length === 0).length;
 
   const resetForm = () => {
     setUrl("");
     setTitle("");
     setTopicSelection("");
+    setLessonSelection("");
+    setCustomLesson("");
     setSelectedFiles([]);
     setAddOpen(false);
     setSaving(false);
@@ -152,6 +167,7 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
     title: string;
     url?: string;
     videoId?: string;
+    tags?: string[];
     file?: SubjectResource["file"];
     status?: SubjectResource["status"];
   }) => {
@@ -162,7 +178,7 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
       type: input.type,
       title: input.title.trim().slice(0, 160),
       topicIds: topicSelection ? [topicSelection] : [],
-      tags: [],
+      tags: input.tags || [],
       addedAt: timestamp,
       updatedAt: timestamp,
       ...(input.url ? { url: input.url } : {}),
@@ -174,6 +190,9 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
     setResources((current) => [resource, ...current.filter((item) => item.id !== resource.id)]);
     return resource;
   };
+
+  const selectedLessonTag = lessonSelection === "custom" ? customLesson.trim() : lessonSelection;
+  const selectedMaterialTags = selectedLessonTag ? [selectedLessonTag] : [];
 
   const addChapter = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -225,6 +244,7 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
             title: video.title || result.playlistTitle || "Saved YouTube video",
             videoId: video.videoId,
             url: `https://www.youtube.com/watch?v=${video.videoId}&list=${result.playlistId}`,
+            tags: selectedMaterialTags,
           });
         }
         window.showToast?.(`Added ${result.videos.length} playlist videos`, "OK");
@@ -234,6 +254,7 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
           title: title.trim() || `YouTube video ${parsed.videoId}`,
           videoId: parsed.videoId,
           url: parsed.url,
+          tags: selectedMaterialTags,
         });
         window.showToast?.("Video saved to this subject", "OK");
       } else {
@@ -241,6 +262,7 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
           type: "link",
           title: title.trim() || parsed.host,
           url: parsed.url,
+          tags: selectedMaterialTags,
         });
         window.showToast?.("Link saved to this subject", "OK");
       }
@@ -284,6 +306,7 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
             id: signedData.resourceId,
             type: "file",
             title: file.name,
+            tags: selectedMaterialTags,
             file: {
               storage: "r2",
               objectKey: signedData.objectKey,
@@ -320,7 +343,7 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
             sizeBytes: file.size,
           };
         }
-        await createResource({ id, type: "file", title: file.name, file: metadata, status: "ready" });
+        await createResource({ id, type: "file", title: file.name, tags: selectedMaterialTags, file: metadata, status: "ready" });
         setSelectedFiles((current) => current.filter((item) => item !== file));
       }
       window.showToast?.("Materials added to this subject", "OK");
@@ -530,8 +553,11 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
       {activeTab === "materials" && (
         <section className="space-y-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div><h2 className="text-2xl font-semibold tracking-tight text-[#24261F]">{materialFilterLabel(searchParams.get("type"))}</h2><p className="mt-1 text-sm text-[#77786F]">Choose an item to open it here in your subject portal.</p></div>
-            <label className="relative block w-full sm:max-w-xs"><span className="sr-only">Search materials</span><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#85867D]" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search title or topic" className="w-full rounded-xl border border-black/10 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#7C6FFF]" /></label>
+            <div><h2 className="text-2xl font-semibold tracking-tight text-[#24261F]">{materialFilterLabel(searchParams.get("type"))}</h2><p className="mt-1 text-sm text-[#77786F]">PDFs and PowerPoint files have separate shelves. Filter any shelf by lesson.</p></div>
+            <div className="grid w-full gap-2 sm:max-w-lg sm:grid-cols-[minmax(0,1fr)_minmax(9rem,.7fr)]">
+              <label className="relative block"><span className="sr-only">Search materials</span><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#85867D]" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search title or lesson" className="w-full rounded-xl border border-black/10 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#7C6FFF]" /></label>
+              <label className="relative block"><span className="sr-only">Filter by lesson</span><select value={lessonFilter} onChange={(event) => setLessonFilter(event.target.value)} className="w-full appearance-none rounded-xl border border-black/10 bg-white px-3 py-2.5 pr-9 text-sm outline-none focus:border-[#7C6FFF]"><option value="">All lessons</option>{lessonOptions.map((lesson) => <option key={lesson} value={lesson}>{lesson}</option>)}</select><ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#85867D]" /></label>
+            </div>
           </div>
           {openedMaterial ? <section className="overflow-hidden rounded-2xl border border-black/10 bg-[#1D1E1B]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
@@ -544,7 +570,7 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
             <MaterialContent resource={openedMaterial.resource} url={openedMaterial.url} />
           </section> : !ready ? <div className="space-y-2"><LoadingLine /><LoadingLine /><LoadingLine /></div> : visibleResources.length ? <div className="divide-y divide-black/[.06] rounded-2xl border border-black/10 bg-white px-4 sm:px-5">
             {visibleResources.map((resource) => <ResourceRow key={resource.id} resource={resource} topicNameById={topicNameById} onOpen={() => void openResource(resource)} onDelete={() => void deleteResource(resource)} />)}
-          </div> : <div className="rounded-2xl border border-dashed border-black/15 bg-white/60 px-6 py-14 text-center"><FolderOpen size={27} className="mx-auto text-[#85867D]" /><h3 className="mt-4 text-lg font-semibold text-[#24261F]">{search ? "No matching materials" : "This shelf is empty"}</h3><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#77786F]">Save a video or link, or upload the slides and notes you already have.</p><button type="button" onClick={() => { setAddKind("link"); setAddOpen(true); }} className="mt-5 inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white" style={{ backgroundColor: accent }}><Plus size={16} /> Add materials</button></div>}
+          </div> : <div className="rounded-2xl border border-dashed border-black/15 bg-white/60 px-6 py-14 text-center"><FolderOpen size={27} className="mx-auto text-[#85867D]" /><h3 className="mt-4 text-lg font-semibold text-[#24261F]">{search || lessonFilter ? "No matching materials" : "This shelf is empty"}</h3><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#77786F]">{search || lessonFilter ? "Try another lesson or search term." : "Save a video or link, or upload the PDFs and PowerPoints you need for this course."}</p><button type="button" onClick={() => { setAddKind("file"); setAddOpen(true); }} className="mt-5 inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white" style={{ backgroundColor: accent }}><Plus size={16} /> Upload materials</button></div>}
         </section>
       )}
 
@@ -557,6 +583,10 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
         setTitle={setTitle}
         topicSelection={topicSelection}
         setTopicSelection={setTopicSelection}
+        lessonSelection={lessonSelection}
+        setLessonSelection={(value) => { setLessonSelection(value); if (value !== "custom") setCustomLesson(""); }}
+        customLesson={customLesson}
+        setCustomLesson={setCustomLesson}
         topics={topics}
         files={selectedFiles}
         setFiles={setSelectedFiles}
@@ -574,11 +604,14 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
 
 function AddMaterialsModal({
   kind, setKind, url, setUrl, title, setTitle, topicSelection, setTopicSelection,
+  lessonSelection, setLessonSelection, customLesson, setCustomLesson,
   topics, files, setFiles, saving, workingLabel, accent, onClose, onSubmit,
 }: {
   kind: AddKind; setKind: (kind: AddKind) => void;
   url: string; setUrl: (value: string) => void; title: string; setTitle: (value: string) => void;
   topicSelection: string; setTopicSelection: (value: string) => void;
+  lessonSelection: string; setLessonSelection: (value: string) => void;
+  customLesson: string; setCustomLesson: (value: string) => void;
   topics: { id: string; title: string; unit: string }[];
   files: File[]; setFiles: (files: File[]) => void;
   saving: boolean; workingLabel: string; accent: string;
@@ -586,7 +619,7 @@ function AddMaterialsModal({
 }) {
   return <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-[#20211D]/55 p-4 backdrop-blur-sm" onMouseDown={onClose}>
     <form onSubmit={onSubmit} onMouseDown={(event) => event.stopPropagation()} className="my-auto w-full max-w-lg rounded-3xl border border-black/10 bg-[#FBFAF6] p-5 shadow-2xl sm:p-7">
-      <div className="flex items-start justify-between gap-4"><div><h2 className="text-2xl font-semibold tracking-tight text-[#24261F]">Add materials</h2><p className="mt-1 text-sm text-[#77786F]">Save it now. Sort it into a topic now or later.</p></div><button type="button" aria-label="Close" disabled={saving} onClick={onClose} className="rounded-full p-2 text-[#77786F] hover:bg-black/5"><X size={19} /></button></div>
+      <div className="flex items-start justify-between gap-4"><div><h2 className="text-2xl font-semibold tracking-tight text-[#24261F]">Add materials</h2><p className="mt-1 text-sm text-[#77786F]">Tag a lesson, choose a syllabus topic, or both.</p></div><button type="button" aria-label="Close" disabled={saving} onClick={onClose} className="rounded-full p-2 text-[#77786F] hover:bg-black/5"><X size={19} /></button></div>
       <div className="mt-6 grid grid-cols-2 rounded-xl border border-white/[.07] bg-[#151714] p-1">
         <button type="button" aria-pressed={kind === "link"} onClick={() => setKind("link")} className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C6FFF] ${kind === "link" ? "bg-[#30322D] text-[#F0EFE8] shadow-sm" : "text-[#9B9D94] hover:bg-white/[.04] hover:text-[#E3E2DA]"}`}><Link2 size={15} /> Link or video</button>
         <button type="button" aria-pressed={kind === "file"} onClick={() => setKind("file")} className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C6FFF] ${kind === "file" ? "bg-[#30322D] text-[#F0EFE8] shadow-sm" : "text-[#9B9D94] hover:bg-white/[.04] hover:text-[#E3E2DA]"}`}><Upload size={15} /> Files</button>
@@ -595,12 +628,15 @@ function AddMaterialsModal({
         <label className="block text-sm font-medium text-[#45463F]">Link<input autoFocus required type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="Paste a video, ChatGPT, AI or web link" className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm outline-none focus:border-[#7C6FFF]" /></label>
         <label className="block text-sm font-medium text-[#45463F]">Title <span className="font-normal text-[#92938B]">(optional)</span><input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Use the title you’ll recognize" className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm outline-none focus:border-[#7C6FFF]" /></label>
       </div> : <div className="mt-5">
-        <label className="flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-black/20 bg-white px-5 py-6 text-center transition hover:border-[#7C6FFF]/60 hover:bg-[#7C6FFF]/[.03]"><Upload size={22} className="text-[#77786F]" /><span className="mt-3 text-sm font-semibold text-[#45463F]">Choose study files</span><span className="mt-1 text-xs leading-5 text-[#85867D]">Slides, notes, code, audio, video, images and more · up to 50 MB each</span><input multiple type="file" className="sr-only" onChange={(event) => setFiles(Array.from(event.target.files || []))} /></label>
-        {files.length > 0 && <div className="mt-3 space-y-1">{files.map((file) => <p key={`${file.name}:${file.size}`} className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-2 text-xs text-[#57584F]"><span className="truncate">{file.name}</span><span className="shrink-0 text-[#92938B]">{formatBytes(file.size)}</span></p>)}</div>}
+        <label className="flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-black/20 bg-white px-5 py-6 text-center transition hover:border-[#7C6FFF]/60 hover:bg-[#7C6FFF]/[.03]"><Upload size={22} className="text-[#77786F]" /><span className="mt-3 text-sm font-semibold text-[#45463F]">Choose multiple study files</span><span className="mt-1 text-xs leading-5 text-[#85867D]">PDFs, PowerPoints, notes, code, audio, video, images and more · up to 50 MB each</span><input multiple type="file" className="sr-only" onChange={(event) => setFiles(Array.from(event.target.files || []))} /></label>
+        {files.length > 0 && <div className="mt-3 rounded-xl border border-black/[.06] bg-white p-3"><p className="mb-2 text-xs font-semibold text-[#57584F]">{files.length} file{files.length === 1 ? "" : "s"} selected</p><div className="max-h-36 space-y-1 overflow-y-auto">{files.map((file, index) => <p key={`${file.name}:${file.size}:${file.lastModified}:${index}`} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-xs text-[#57584F]"><span className="truncate">{file.name}</span><span className="shrink-0 text-[#92938B]">{formatBytes(file.size)}</span></p>)}</div></div>}
       </div>}
       <label className="mt-5 block text-sm font-medium text-[#45463F]">Syllabus topic <span className="font-normal text-[#92938B]">(optional)</span><span className="relative mt-2 block"><select value={topicSelection} onChange={(event) => setTopicSelection(event.target.value)} className="w-full appearance-none rounded-xl border border-black/10 bg-white px-4 py-3 pr-10 text-sm outline-none focus:border-[#7C6FFF]"><option value="">Leave in the subject inbox</option>{topics.map((topic) => <option key={topic.id} value={topic.id}>{topic.unit} · {topic.title}</option>)}</select><ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#85867D]" /></span></label>
+      <label className="mt-4 block text-sm font-medium text-[#45463F]">Lesson tag <span className="font-normal text-[#92938B]">(optional)</span><span className="relative mt-2 block"><select value={lessonSelection} onChange={(event) => setLessonSelection(event.target.value)} className="w-full appearance-none rounded-xl border border-black/10 bg-white px-4 py-3 pr-10 text-sm outline-none focus:border-[#7C6FFF]"><option value="">No lesson tag</option>{Array.from({ length: 20 }, (_, index) => `Lesson ${index + 1}`).map((lesson) => <option key={lesson} value={lesson}>{lesson}</option>)}<option value="custom">Add a custom lesson…</option></select><ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#85867D]" /></span></label>
+      {lessonSelection === "custom" && <label className="mt-2 block text-sm font-medium text-[#45463F]">Custom lesson name<input autoFocus value={customLesson} onChange={(event) => setCustomLesson(event.target.value)} maxLength={60} placeholder="For example, Lesson 21: Graph algorithms" className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm outline-none focus:border-[#7C6FFF]" /></label>}
+      {kind === "file" && files.length > 1 && <p className="mt-2 text-xs text-[#85867D]">The selected lesson and syllabus topic will be applied to all {files.length} files.</p>}
       {workingLabel && <p className="mt-4 flex items-center gap-2 text-xs text-[#717269]"><LoaderCircle size={14} className="animate-spin" /> {workingLabel}</p>}
-      <button type="submit" disabled={saving || (kind === "file" && files.length === 0)} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white transition hover:brightness-105 disabled:cursor-wait disabled:opacity-60" style={{ backgroundColor: accent }}>{saving ? <LoaderCircle size={16} className="animate-spin" /> : <Check size={16} />}{saving ? "Adding materials…" : kind === "file" ? `Upload ${files.length || "files"}` : "Save to subject"}</button>
+      <button type="submit" disabled={saving || (kind === "file" && files.length === 0) || (lessonSelection === "custom" && !customLesson.trim())} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white transition hover:brightness-105 disabled:cursor-wait disabled:opacity-60" style={{ backgroundColor: accent }}>{saving ? <LoaderCircle size={16} className="animate-spin" /> : <Check size={16} />}{saving ? "Adding materials…" : kind === "file" ? `Upload ${files.length || "files"}` : "Save to subject"}</button>
     </form>
   </div>;
 }
@@ -609,13 +645,15 @@ function ResourceRow({ resource, topicNameById, onOpen, onDelete }: {
   resource: SubjectResource; topicNameById: Map<string, string>; onOpen: () => void; onDelete: () => void;
 }) {
   const resourceTopics = resource.topicIds.map((id) => topicNameById.get(id)).filter(Boolean);
+  const categoryLabel = resource.type === "youtube_video" ? "YouTube" : resource.type === "file" ? resourceCategory(resource) === "pdf" ? "PDF" : resourceCategory(resource) === "slides" ? "PowerPoint" : resource.file?.originalName : safeHost(resource.url);
   return <article className="flex items-center gap-3 py-3.5">
     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F5F3EC] text-[#696A62]"><ResourceIcon type={resource.type} /></span>
     <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
       <span className="block truncate text-sm font-semibold text-[#45463F] transition hover:text-[#5140C8]">{resource.title}</span>
       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#85867D]">
-        <span>{resource.type === "youtube_video" ? "YouTube" : resource.type === "file" ? resource.file?.originalName : safeHost(resource.url)}</span>
+        <span>{categoryLabel}</span>
         <span aria-hidden="true">·</span><span>{resourceTopics.length ? resourceTopics.join(", ") : "Subject inbox"}</span>
+        {resource.tags.map((tag) => <span key={tag} className="rounded-full border border-[#7C6FFF]/20 bg-[#F2F0FF] px-2 py-0.5 font-medium text-[#5140C8]">{tag}</span>)}
         {resource.status === "uploading" && <span className="text-amber-700">Uploading</span>}
         {resource.status === "failed" && <span className="text-red-700">Upload failed</span>}
       </span>
@@ -645,7 +683,7 @@ function resourceCategory(resource: SubjectResource): MaterialFilter {
 function materialFilterLabel(type: string | null): string {
   const labels: Record<string, string> = {
     pdf: "PDFs",
-    slides: "Slides",
+    slides: "PowerPoint files",
     documents: "Documents",
     media: "Media",
     links: "Web links",

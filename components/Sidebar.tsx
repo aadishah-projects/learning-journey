@@ -228,7 +228,7 @@ export default function Sidebar() {
         { href: `/subjects/${encodeURIComponent(focusedSubjectId)}?view=syllabus`, label: "Syllabus", icon: BookOpen },
         { href: `/subjects/${encodeURIComponent(focusedSubjectId)}?view=materials`, label: "All materials", icon: FolderOpen },
         { href: `/subjects/${encodeURIComponent(focusedSubjectId)}?view=materials&type=pdf`, label: "PDFs", icon: FileText, compact: true },
-        { href: `/subjects/${encodeURIComponent(focusedSubjectId)}?view=materials&type=slides`, label: "Slides", icon: Presentation, compact: true },
+        { href: `/subjects/${encodeURIComponent(focusedSubjectId)}?view=materials&type=slides`, label: "PowerPoints", icon: Presentation, compact: true },
         { href: `/subjects/${encodeURIComponent(focusedSubjectId)}?view=materials&type=documents`, label: "Documents", icon: FileText, compact: true },
         { href: `/subjects/${encodeURIComponent(focusedSubjectId)}?view=materials&type=media`, label: "Media", icon: Video, compact: true },
         { href: `/subjects/${encodeURIComponent(focusedSubjectId)}?view=materials&type=links`, label: "Web links", icon: Link2, compact: true },
