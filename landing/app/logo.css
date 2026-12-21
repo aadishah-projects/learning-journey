@@ -1,0 +1,6 @@
+.site-logo{display:inline-flex;align-items:center}
+.brand .site-logo{margin-left:0}
+.site-logo img{display:block;object-fit:contain}
+.site-logo .logo-horizontal{width:180px;height:auto}
+.site-logo .logo-symbol{display:none;width:36px;height:36px}
+@media(max-width:650px){.site-logo .logo-horizontal{display:none}.site-logo .logo-symbol{display:block}}
