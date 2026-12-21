@@ -12,6 +12,7 @@ import {
   FileText,
   Flame,
   FolderOpen,
+  HelpCircle,
   Home,
   Library,
   Layers,
@@ -253,6 +254,7 @@ export default function Sidebar() {
       <button
         type="button"
         aria-label="Open navigation"
+        data-guide-target="navigation"
         onClick={() => setIsOpen(!isOpen)}
         className="surface-card fixed left-4 top-4 z-40 inline-flex h-11 w-11 items-center justify-center rounded-lg shadow-xl shadow-black/30 backdrop-blur lg:hidden"
       >
@@ -342,11 +344,7 @@ export default function Sidebar() {
                 label={item.label}
                 Icon={item.icon}
                 compact={Boolean("compact" in item && item.compact)}
-                isActive={focusedSubjectId ? isFocusedNavItemActive(item.href) :
-                  item.href === "/tutorial-playlists"
-                    ? pathname === "/tutorial-playlists"
-                    : isActive(item.href)
-                }
+                isActive={focusedSubjectId ? isFocusedNavItemActive(item.href) : isActive(item.href)}
                 badge={
                   item.href === "/review" && mounted && dueCardsCount > 0
                     ? dueCardsCount
@@ -440,6 +438,18 @@ export default function Sidebar() {
           </div>
           <button
             type="button"
+            data-guide-target="setup"
+            onClick={() => {
+              setIsOpen(false);
+              window.dispatchEvent(new Event("learning-open-onboarding"));
+            }}
+            className="mb-2 flex w-full items-center justify-center gap-2 rounded-lg border border-black/10 px-3 py-2.5 text-sm font-medium text-[#57584F] transition hover:bg-black/[0.03]"
+          >
+            <HelpCircle size={16} />
+            Setup guide
+          </button>
+          <button
+            type="button"
             onClick={() => {
               setShowSettings(true);
               setIsOpen(false);
@@ -522,6 +532,7 @@ function NavLink({
   return (
     <Link
       href={href}
+      data-guide-target={href === "/" ? "dashboard" : href === "/subjects" ? "subjects" : href === "/tutorial-playlists" ? "tutorials" : undefined}
       onClick={onClick}
       className={`group flex items-center justify-between gap-2 rounded-lg px-3 font-medium transition ${
         compact ? "ml-5 py-2 text-xs" : "py-2.5 text-sm"
@@ -558,6 +569,7 @@ function MobileNavLink({ href, isActive, label, Icon }: NavLinkProps) {
   return (
     <Link
       href={href}
+      data-guide-target={href === "/" ? "dashboard" : href === "/subjects" ? "subjects" : href === "/tutorial-playlists" ? "tutorials" : undefined}
       className={`flex flex-col items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-medium transition ${
         isActive ? "text-[#24261F]" : "text-[#85867D]"
       }`}

@@ -66,6 +66,7 @@ export const KEYS = {
   USER_TAGLINE: "user_tagline",
   USER_SEMESTER: "user_semester",
   USER_SUBJECTS: "user_subjects",
+  ONBOARDING_STATUS: "onboarding_status",
   USER_GITHUB: "user_github",
   USER_LINKEDIN: "user_linkedin",
   USER_TWITTER: "user_twitter",
@@ -1866,6 +1867,14 @@ export function getUserSemester(): string {
 
 export function setUserSemester(semester: string): void {
   writeLocalStorage(KEYS.USER_SEMESTER, semester.trim());
+}
+
+export function getOnboardingStatus(): string {
+  return readLocalStorage(KEYS.ONBOARDING_STATUS) || "";
+}
+
+export function setOnboardingStatus(status: "completed" | "dismissed"): void {
+  writeLocalStorage(KEYS.ONBOARDING_STATUS, status);
 }
 
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;

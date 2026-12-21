@@ -402,3 +402,49 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb {
 ::-webkit-scrollbar-thumb:hover {
   background: #a6a59a;
 }
+
+.guide-dialog::backdrop {
+  background: rgb(10 12 10 / 72%);
+  backdrop-filter: blur(4px);
+}
+
+.guide-label {
+  display: block;
+  margin-top: 1rem;
+  color: #dedfd6;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.guide-input {
+  display: block;
+  width: 100%;
+  margin-top: .45rem;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: .75rem;
+  background: #171a16;
+  padding: .75rem;
+  color: #f0efe8;
+  font-weight: 400;
+}
+
+.guide-input:focus-visible, .guide-primary:focus-visible {
+  outline: 2px solid #b6aaff;
+  outline-offset: 2px;
+}
+
+.guide-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  margin-top: 1.25rem;
+  border-radius: .75rem;
+  background: #6655df;
+  padding: .75rem 1rem;
+  color: white;
+  font-weight: 600;
+}
+
+.guide-primary:disabled {
+  opacity: .6;
+}

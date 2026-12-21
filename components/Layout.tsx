@@ -6,6 +6,7 @@ import CommandPalette from "./CommandPalette";
 import Sidebar from "./Sidebar";
 import Toast from "./Toast";
 import PomodoroTimer from "./planner/PomodoroTimer";
+import OnboardingGuide from "./OnboardingGuide";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function ClientLayout({
@@ -62,6 +63,7 @@ export default function ClientLayout({
       <CommandPalette />
       <Toast />
       <PomodoroTimer />
+      <OnboardingGuide />
     </div>
   );
 }
