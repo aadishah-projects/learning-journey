@@ -104,13 +104,13 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-lg border border-black/10 max-w-md w-full p-6">
+      <div className="bg-[var(--lj-surface)] rounded-lg border border-[var(--lj-border)] max-w-md w-full p-6">
         {/* Header */}
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-semibold text-[#24261F]">Settings</h2>
+          <h2 className="text-xl font-semibold text-[var(--lj-text)]">Settings</h2>
           <button
             onClick={onClose}
-            className="text-[#92938B] hover:text-[#24261F] transition-colors"
+            className="text-[var(--lj-text-muted)] hover:text-[var(--lj-text)] transition-colors"
           >
             <X size={24} />
           </button>
@@ -120,7 +120,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         <div className="space-y-6">
           {/* Name */}
           <div>
-            <label className="text-sm text-[#92938B] block mb-2">
+            <label className="text-sm text-[var(--lj-text-muted)] block mb-2">
               Your Name
             </label>
             <input
@@ -129,13 +129,13 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               onChange={(event: ChangeEvent<HTMLInputElement>) =>
                 setName(event.target.value)
               }
-              className="w-full bg-[#F8F7F2] border border-black/10 rounded px-3 py-2 text-[#24261F] focus:outline-none focus:border-purple-600"
+              className="w-full bg-[var(--lj-surface)] border border-[var(--lj-border)] rounded px-3 py-2 text-[var(--lj-text)] focus:outline-none focus:border-purple-600"
             />
           </div>
 
           {/* Tagline */}
           <div>
-            <label className="text-sm text-[#92938B] block mb-2">
+            <label className="text-sm text-[var(--lj-text-muted)] block mb-2">
               Tagline
             </label>
             <textarea
@@ -143,23 +143,23 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
                 setTagline(event.target.value)
               }
-              className="w-full bg-[#F8F7F2] border border-black/10 rounded px-3 py-2 text-[#24261F] focus:outline-none focus:border-purple-600 resize-none"
+              className="w-full bg-[var(--lj-surface)] border border-[var(--lj-border)] rounded px-3 py-2 text-[var(--lj-text)] focus:outline-none focus:border-purple-600 resize-none"
               rows={3}
             />
           </div>
 
           {/* Export/Import */}
-          <div className="space-y-2 border-t border-black/10 pt-4">
+          <div className="space-y-2 border-t border-[var(--lj-border)] pt-4">
             <button
               onClick={handleExport}
-              className="w-full flex items-center justify-center gap-2 bg-[#F8F7F2] hover:bg-purple-600/10 border border-black/10 hover:border-purple-600 rounded py-2 px-3 text-[#24261F] transition-colors"
+              className="w-full flex items-center justify-center gap-2 bg-[var(--lj-surface)] hover:bg-purple-600/10 border border-[var(--lj-border)] hover:border-purple-600 rounded py-2 px-3 text-[var(--lj-text)] transition-colors"
             >
               <Download size={18} />
               Export Progress
             </button>
             <button
               onClick={handleImport}
-              className="w-full flex items-center justify-center gap-2 bg-[#F8F7F2] hover:bg-purple-600/10 border border-black/10 hover:border-purple-600 rounded py-2 px-3 text-[#24261F] transition-colors"
+              className="w-full flex items-center justify-center gap-2 bg-[var(--lj-surface)] hover:bg-purple-600/10 border border-[var(--lj-border)] hover:border-purple-600 rounded py-2 px-3 text-[var(--lj-text)] transition-colors"
             >
               <Upload size={18} />
               Import Progress
@@ -167,7 +167,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
           </div>
 
           {/* Danger Zone */}
-          <div className="border-t border-black/10 pt-4">
+          <div className="border-t border-[var(--lj-border)] pt-4">
             <button
               onClick={handleReset}
               className="w-full bg-red-600/10 hover:bg-red-600/20 border border-red-600/30 hover:border-red-600 rounded py-2 px-3 text-red-400 transition-colors text-sm font-medium"
@@ -177,7 +177,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
           </div>
 
           {user ? (
-            <div className="border-t border-black/10 pt-4">
+            <div className="border-t border-[var(--lj-border)] pt-4">
               <button
                 onClick={handleSignOut}
                 className="w-full flex items-center justify-center gap-2 rounded border border-red-500/25 bg-red-500/10 px-3 py-2 text-sm font-medium text-red-300 transition-colors hover:border-red-500/50 hover:bg-red-500/15"
@@ -187,17 +187,17 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               </button>
             </div>
           ) : (
-            <div className="border-t border-black/10 pt-4">
+            <div className="border-t border-[var(--lj-border)] pt-4">
               <button
                 onClick={handleSignIn}
                 disabled={!authReady || signingIn}
-                className="w-full flex items-center justify-center gap-2 rounded border border-[#7C6FFF]/35 bg-[#7C6FFF]/10 px-3 py-2 text-sm font-medium text-[#5140C8] transition-colors hover:border-[#7C6FFF]/60 hover:bg-[#7C6FFF]/15 disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full flex items-center justify-center gap-2 rounded border border-[#7C6FFF]/35 bg-[#7C6FFF]/10 px-3 py-2 text-sm font-medium text-[var(--lj-primary-text)] transition-colors hover:border-[#7C6FFF]/60 hover:bg-[#7C6FFF]/15 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <LogIn size={18} />
                 {signingIn ? "Opening Google..." : "Sign in for sync"}
               </button>
               {!authReady && (
-                <p className="mt-2 text-xs leading-5 text-[#85867D]">
+                <p className="mt-2 text-xs leading-5 text-[var(--lj-text-muted)]">
                   Firebase env vars are missing on this deployment.
                 </p>
               )}
@@ -209,13 +209,13 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         <div className="flex gap-3 mt-6">
           <button
             onClick={onClose}
-            className="flex-1 bg-[#F8F7F2] border border-black/10 hover:border-[#3A3A3A] rounded py-2 text-[#24261F] transition-colors"
+            className="flex-1 bg-[var(--lj-surface)] border border-[var(--lj-border)] hover:border-[#3A3A3A] rounded py-2 text-[var(--lj-text)] transition-colors"
           >
             Cancel
           </button>
           <button
             onClick={handleSaveSettings}
-            className="flex-1 bg-purple-600 hover:bg-purple-700 rounded py-2 text-[#24261F] font-medium transition-colors"
+            className="flex-1 bg-purple-600 hover:bg-purple-700 rounded py-2 text-[var(--lj-text)] font-medium transition-colors"
           >
             Save
           </button>

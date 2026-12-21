@@ -56,14 +56,14 @@ function FocusChartTooltip({ active, payload }: CustomTooltipProps) {
   if (!bucket) return null;
 
   return (
-    <div className="surface-card rounded-xl border border-black/10 px-3 py-2 shadow-xl shadow-black/15">
+    <div className="surface-card rounded-xl border border-[var(--lj-border)] px-3 py-2 shadow-xl shadow-black/15">
       <p className="text-xs font-bold tabular-nums">
         {bucket.label} · {bucket.dateKey}
       </p>
       <p className="tone-violet mt-1 inline-block rounded border px-1.5 py-0.5 text-xs font-semibold tabular-nums">
         {bucket.focusMinutes} min focus
       </p>
-      <p className="mt-1 text-[11px] tabular-nums text-[#717269]">
+      <p className="mt-1 text-[11px] tabular-nums text-[var(--lj-text-secondary)]">
         {bucket.sessionCount}{" "}
         {bucket.sessionCount === 1 ? "session" : "sessions"}
       </p>
@@ -155,14 +155,14 @@ export default function FocusAnalyticsCharts() {
     <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {/* 7-Day Focus Bar Chart */}
       <article className="surface-card rounded-2xl p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--lj-border)] pb-4">
           <div className="flex items-center gap-2.5">
             <div className="tone-violet flex h-9 w-9 items-center justify-center rounded-xl border">
               <BarChart3 size={18} />
             </div>
             <div>
               <h2 className="text-lg font-bold">7-Day Focus Minutes</h2>
-              <p className="text-xs text-[#717269]">
+              <p className="text-xs text-[var(--lj-text-secondary)]">
                 Completed Pomodoro focus time
               </p>
             </div>
@@ -172,7 +172,7 @@ export default function FocusAnalyticsCharts() {
             <p className="text-lg font-bold tabular-nums">
               {weeklyTotals.minutes}m
             </p>
-            <p className="text-[11px] tabular-nums text-[#717269]">
+            <p className="text-[11px] tabular-nums text-[var(--lj-text-secondary)]">
               {weeklyTotals.sessions} sessions
             </p>
           </div>
@@ -219,14 +219,14 @@ export default function FocusAnalyticsCharts() {
 
       {/* 12-Week Study Consistency Heatmap */}
       <article className="surface-card rounded-2xl p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--lj-border)] pb-4">
           <div className="flex items-center gap-2.5">
             <div className="tone-emerald flex h-9 w-9 items-center justify-center rounded-xl border">
               <CalendarDays size={18} />
             </div>
             <div>
               <h2 className="text-lg font-bold">12-Week Consistency</h2>
-              <p className="text-xs text-[#717269]">
+              <p className="text-xs text-[var(--lj-text-secondary)]">
                 Focus sessions, reviews, notes &amp; completions
               </p>
             </div>
@@ -236,7 +236,7 @@ export default function FocusAnalyticsCharts() {
             <span className="tone-emerald inline-block rounded-lg border px-2 py-0.5 text-sm font-bold tabular-nums">
               {activeDaysCount}/84
             </span>
-            <p className="mt-0.5 text-[11px] text-[#717269]">active days</p>
+            <p className="mt-0.5 text-[11px] text-[var(--lj-text-secondary)]">active days</p>
           </div>
         </div>
 
@@ -261,8 +261,8 @@ export default function FocusAnalyticsCharts() {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-black/10 pt-3 text-xs">
-          <p className="tabular-nums text-[#717269]">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--lj-border)] pt-3 text-xs">
+          <p className="tabular-nums text-[var(--lj-text-secondary)]">
             {hoveredCell ? (
               <>
                 <span className="font-semibold">{hoveredCell.dateKey}</span> ·{" "}
@@ -274,7 +274,7 @@ export default function FocusAnalyticsCharts() {
             )}
           </p>
 
-          <div className="flex items-center gap-1.5 text-[11px] text-[#717269]">
+          <div className="flex items-center gap-1.5 text-[11px] text-[var(--lj-text-secondary)]">
             <span>Less</span>
             {([0, 1, 2, 3, 4] as const).map((level) => (
               <span

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220" fill="none">
+  <title>Subject Portal</title>
+  <rect x="44" y="38" width="104" height="64" rx="12" fill="#1D211D" stroke="#7C6FFF" stroke-width="2"/>
+  <rect x="172" y="38" width="104" height="64" rx="12" fill="#1D211D" stroke="#2F352F" stroke-width="2"/>
+  <rect x="44" y="118" width="104" height="64" rx="12" fill="#1D211D" stroke="#2F352F" stroke-width="2"/>
+  <rect x="172" y="118" width="104" height="64" rx="12" fill="#1D211D" stroke="#2F352F" stroke-width="2"/>
+  <circle cx="64" cy="58" r="6" fill="#3EE0A0"/>
+  <rect x="78" y="54" width="52" height="8" rx="4" fill="#EEEDE7" opacity="0.85"/>
+  <rect x="60" y="76" width="70" height="6" rx="3" fill="#7C6FFF" opacity="0.7"/>
+  <circle cx="192" cy="58" r="6" fill="#7C6FFF"/>
+  <rect x="206" y="54" width="50" height="8" rx="4" fill="#EEEDE7" opacity="0.55"/>
+  <rect x="188" y="76" width="60" height="6" rx="3" fill="#2F352F"/>
+  <circle cx="64" cy="138" r="6" fill="#5B4AD8"/>
+  <rect x="78" y="134" width="52" height="8" rx="4" fill="#EEEDE7" opacity="0.55"/>
+  <rect x="60" y="156" width="64" height="6" rx="3" fill="#2F352F"/>
+  <path d="M214 150H234M224 140V160" stroke="#7C6FFF" stroke-width="3" stroke-linecap="round"/>
+</svg>

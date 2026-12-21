@@ -138,7 +138,7 @@ export default function FlashcardDeckManager({
             <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
               Flashcards &amp; Spaced Repetition
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#717269]">
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--lj-text-secondary)]">
               Review Q&amp;A and Cloze cards scheduled by SM-2 intervals. Rate
               your recall with 1–4 to tune review spacing.
             </p>
@@ -157,7 +157,7 @@ export default function FlashcardDeckManager({
               type="button"
               disabled={dueCardsForFilter.length === 0}
               onClick={() => onStartSession(dueCardsForFilter)}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#5B4AD8] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#4939C3] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--lj-primary-deep)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#4939C3] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Play size={16} />
               Start Review ({dueCardsForFilter.length} due)
@@ -202,14 +202,14 @@ export default function FlashcardDeckManager({
           <div className="relative flex-1">
             <Search
               size={16}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#85867D]"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--lj-text-muted)]"
             />
             <input
               type="text"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Search cards by front, back, tag, or category..."
-              className="surface-inset w-full rounded-xl py-2.5 pl-10 pr-4 text-sm outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+              className="surface-inset w-full rounded-xl py-2.5 pl-10 pr-4 text-sm outline-none transition placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]"
             />
           </div>
 
@@ -243,7 +243,7 @@ export default function FlashcardDeckManager({
               type="button"
               onClick={() => setDueOnly((prev) => !prev)}
               className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${
-                dueOnly ? "tone-amber" : "surface-inset text-[#717269]"
+                dueOnly ? "tone-amber" : "surface-inset text-[var(--lj-text-secondary)]"
               }`}
             >
               {dueOnly ? "Due Only" : "All Cards"}
@@ -259,7 +259,7 @@ export default function FlashcardDeckManager({
                 ? "Your flashcard deck is empty"
                 : "No matching flashcards"}
             </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-[#717269]">
+            <p className="mx-auto mt-2 max-w-md text-sm text-[var(--lj-text-secondary)]">
               {cards.length === 0
                 ? "Create your first Q&A or Cloze card here, or turn any note highlight into a flashcard from the Notes Vault."
                 : "Try clearing the search query or switching your category filter."}
@@ -268,7 +268,7 @@ export default function FlashcardDeckManager({
               <button
                 type="button"
                 onClick={handleOpenCreate}
-                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#5B4AD8] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
+                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[var(--lj-primary-deep)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
               >
                 <Plus size={16} />
                 Create First Card
@@ -319,7 +319,7 @@ export default function FlashcardDeckManager({
                       </p>
 
                       {(clozeInfo ? clozeInfo.revealedText : card.back) && (
-                        <p className="line-clamp-2 text-xs leading-5 text-[#717269]">
+                        <p className="line-clamp-2 text-xs leading-5 text-[var(--lj-text-secondary)]">
                           {clozeInfo
                             ? `Answer: ${clozeInfo.revealedText}${
                                 card.back.trim() ? ` — ${card.back}` : ""
@@ -337,7 +337,7 @@ export default function FlashcardDeckManager({
                             #{tag}
                           </span>
                         ))}
-                        <span className="text-[11px] tabular-nums text-[#85867D]">
+                        <span className="text-[11px] tabular-nums text-[var(--lj-text-muted)]">
                           Reps {card.repetitions} · EF {card.easeFactor.toFixed(2)} ·
                           Lapses {card.lapses}
                         </span>
@@ -367,7 +367,7 @@ export default function FlashcardDeckManager({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="surface-card h-9 rounded-lg px-2.5 text-xs text-[#717269]"
+                            className="surface-card h-9 rounded-lg px-2.5 text-xs text-[var(--lj-text-secondary)]"
                           >
                             Cancel
                           </button>
@@ -377,7 +377,7 @@ export default function FlashcardDeckManager({
                           type="button"
                           aria-label="Delete flashcard"
                           onClick={() => setConfirmDeleteId(card.id)}
-                          className="surface-card inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#717269] transition hover:border-[#FF7C7C]/50"
+                          className="surface-card inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--lj-text-secondary)] transition hover:border-[#FF7C7C]/50"
                         >
                           <Trash2 size={15} />
                         </button>
@@ -436,9 +436,9 @@ function MetricTile({
     <div className="surface-card rounded-2xl p-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-medium text-[#717269]">{label}</p>
+          <p className="text-xs font-medium text-[var(--lj-text-secondary)]">{label}</p>
           <p className="mt-2 text-3xl font-bold tabular-nums">{value}</p>
-          <p className="mt-1 text-xs text-[#717269]">{subtitle}</p>
+          <p className="mt-1 text-xs text-[var(--lj-text-secondary)]">{subtitle}</p>
         </div>
         <div
           className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${toneClass}`}

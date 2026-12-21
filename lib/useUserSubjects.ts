@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { getUserSubjects, KEYS, setUserSubjects } from "./storage";
+import { getUserSemester, getUserSubjects, KEYS, setUserSubjects } from "./storage";
 import {
   DEFAULT_SUBJECT_TRACKS,
   getSubjectTrack,
@@ -67,4 +67,23 @@ export function useUserSubjects() {
     getTrack,
     refresh,
   };
+}
+
+export function useUserSemester() {
+  const [semester, setSemester] = useState("");
+  useEffect(() => {
+    const refresh = () => setSemester(getUserSemester());
+    const update = (event: Event) => {
+      const key = (event as CustomEvent<{ key?: string }>).detail?.key;
+      if (!key || key === KEYS.USER_SEMESTER) refresh();
+    };
+    refresh();
+    window.addEventListener("learning-storage-hydrated", refresh);
+    window.addEventListener("learning-data-updated", update);
+    return () => {
+      window.removeEventListener("learning-storage-hydrated", refresh);
+      window.removeEventListener("learning-data-updated", update);
+    };
+  }, []);
+  return semester;
 }

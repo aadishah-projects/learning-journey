@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220" fill="none">
+  <title>Completion Celebration</title>
+  <circle cx="160" cy="110" r="54" fill="#1D211D" stroke="#3EE0A0" stroke-width="3.5"/>
+  <path d="M136 111L153 128L188 92" stroke="#3EE0A0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M160 28V42M160 178V192M78 110H92M228 110H242" stroke="#7C6FFF" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="96" cy="56" r="5" fill="#7C6FFF"/>
+  <circle cx="224" cy="56" r="5" fill="#3EE0A0"/>
+  <circle cx="96" cy="164" r="4" fill="#5B4AD8"/>
+  <circle cx="224" cy="164" r="5" fill="#7C6FFF"/>
+</svg>

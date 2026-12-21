@@ -69,7 +69,7 @@ export default function PwaInstallButton() {
       <button
         type="button"
         onClick={install}
-        className="flex w-full items-center justify-center gap-2 rounded-lg border border-black/10 bg-black/[0.02] px-3 py-2.5 text-sm font-medium text-[#57584F] transition hover:border-[#7C6FFF]/60 hover:bg-[#7C6FFF]/10 hover:text-[#24261F]"
+        className="flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--lj-border)] bg-black/[0.02] px-3 py-2.5 text-sm font-medium text-[var(--lj-text-secondary)] transition hover:border-[#7C6FFF]/60 hover:bg-[#7C6FFF]/10 hover:text-[var(--lj-text)]"
       >
         <Download size={16} />
         Install app

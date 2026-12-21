@@ -216,7 +216,7 @@ export default function CreateFlashcardModal({
       }}
     >
       <div className="surface-card max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl p-6 shadow-2xl shadow-black/40">
-        <div className="flex items-start justify-between gap-4 border-b border-black/10 pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--lj-border)] pb-4">
           <div className="flex items-center gap-3">
             <div className="tone-violet flex h-10 w-10 items-center justify-center rounded-xl border">
               <Layers size={19} />
@@ -225,7 +225,7 @@ export default function CreateFlashcardModal({
               <h2 id="create-flashcard-title" className="text-lg font-bold">
                 {isEditing ? "Edit Flashcard" : "Create Flashcard"}
               </h2>
-              <p className="text-xs text-[#717269]">
+              <p className="text-xs text-[var(--lj-text-secondary)]">
                 {sourceNoteId
                   ? "Linked to your Notes Vault entry"
                   : "SM-2 spaced repetition card"}
@@ -236,7 +236,7 @@ export default function CreateFlashcardModal({
             type="button"
             aria-label="Close modal"
             onClick={onClose}
-            className="surface-inset flex h-8 w-8 items-center justify-center rounded-lg text-[#717269] transition hover:opacity-80"
+            className="surface-inset flex h-8 w-8 items-center justify-center rounded-lg text-[var(--lj-text-secondary)] transition hover:opacity-80"
           >
             <X size={16} />
           </button>
@@ -245,7 +245,7 @@ export default function CreateFlashcardModal({
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
             <div>
-              <label htmlFor="fc-semester" className="mb-1.5 block text-xs font-semibold text-[#717269]">Semester</label>
+              <label htmlFor="fc-semester" className="mb-1.5 block text-xs font-semibold text-[var(--lj-text-secondary)]">Semester</label>
               <select id="fc-semester" value={semester} onChange={(event) => changeSemester(event.target.value)} className="surface-inset w-full rounded-xl px-3 py-2.5 text-sm outline-none transition focus:border-[#7C6FFF]">
                 {SEMESTERS.map((option) => <option key={option} value={option}>{option.replace(/^./, (letter) => letter.toUpperCase())}</option>)}
               </select>
@@ -253,7 +253,7 @@ export default function CreateFlashcardModal({
             <div>
               <label
                 htmlFor="fc-subject"
-                className="mb-1.5 block text-xs font-semibold text-[#717269]"
+                className="mb-1.5 block text-xs font-semibold text-[var(--lj-text-secondary)]"
               >
                 Subject
               </label>
@@ -273,7 +273,7 @@ export default function CreateFlashcardModal({
             </div>
 
             <div>
-              <span className="mb-1.5 block text-xs font-semibold text-[#717269]">
+              <span className="mb-1.5 block text-xs font-semibold text-[var(--lj-text-secondary)]">
                 Card Mode
               </span>
               <div className="surface-inset grid grid-cols-2 gap-2 rounded-xl p-1">
@@ -285,8 +285,8 @@ export default function CreateFlashcardModal({
                   }}
                   className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
                     type === "qa"
-                      ? "bg-[#5B4AD8] text-white shadow-sm"
-                      : "text-[#717269] hover:opacity-80"
+                      ? "bg-[var(--lj-primary-deep)] text-white shadow-sm"
+                      : "text-[var(--lj-text-secondary)] hover:opacity-80"
                   }`}
                 >
                   Q &amp; A
@@ -299,8 +299,8 @@ export default function CreateFlashcardModal({
                   }}
                   className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
                     type === "cloze"
-                      ? "bg-[#5B4AD8] text-white shadow-sm"
-                      : "text-[#717269] hover:opacity-80"
+                      ? "bg-[var(--lj-primary-deep)] text-white shadow-sm"
+                      : "text-[var(--lj-text-secondary)] hover:opacity-80"
                   }`}
                 >
                   Cloze {"{{...}}"}
@@ -310,7 +310,7 @@ export default function CreateFlashcardModal({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#717269]">Chapter (optional)</label>
+            <label className="mb-1.5 block text-xs font-semibold text-[var(--lj-text-secondary)]">Chapter (optional)</label>
             {chapterUnits.length ? <div className="grid gap-3 sm:grid-cols-2">
               <select aria-label="Choose syllabus unit" value={chapterUnit} onChange={(event) => { setChapterUnit(event.target.value); setChapterId(""); }} className="surface-inset w-full rounded-xl px-3 py-2.5 text-sm outline-none transition focus:border-[#7C6FFF]">
                 <option value="">Choose a unit</option>
@@ -320,19 +320,19 @@ export default function CreateFlashcardModal({
                 <option value="">{chapterUnit ? "Choose a topic" : "Choose a unit first"}</option>
                 {topicsInUnit.map((chapter) => <option key={chapter.id} value={chapter.id}>{chapter.title}</option>)}
               </select>
-            </div> : <p className="surface-inset rounded-xl px-3 py-3 text-xs leading-5 text-[#85867D]">Add chapters in this subject portal to organize cards by topic.</p>}
+            </div> : <p className="surface-inset rounded-xl px-3 py-3 text-xs leading-5 text-[var(--lj-text-muted)]">Add chapters in this subject portal to organize cards by topic.</p>}
           </div>
 
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <label
                 htmlFor="fc-front"
-                className="block text-xs font-semibold text-[#717269]"
+                className="block text-xs font-semibold text-[var(--lj-text-secondary)]"
               >
                 {type === "cloze" ? "Cloze Template" : "Front / Question"}
               </label>
               {type === "cloze" && (
-                <span className="text-[11px] text-[#717269]">
+                <span className="text-[11px] text-[var(--lj-text-secondary)]">
                   Use{" "}
                   <code className="md-code rounded px-1 py-0.5 font-mono">
                     {"{{answer}}"}
@@ -357,7 +357,7 @@ export default function CreateFlashcardModal({
                   ? "e.g., Backpropagation computes gradients using the {{chain rule::calculus}}."
                   : "e.g., What is the time complexity of Merge Sort in the worst case?"
               }
-              className="surface-inset w-full resize-y rounded-xl p-3 text-sm leading-6 outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+              className="surface-inset w-full resize-y rounded-xl p-3 text-sm leading-6 outline-none transition placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]"
             />
           </div>
 
@@ -379,7 +379,7 @@ export default function CreateFlashcardModal({
               </div>
               <div className="mt-2.5 space-y-2 text-xs">
                 <div className="surface-card rounded-lg p-2.5">
-                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#717269]">
+                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--lj-text-secondary)]">
                     Masked Prompt
                   </p>
                   <p className="leading-5">
@@ -387,7 +387,7 @@ export default function CreateFlashcardModal({
                   </p>
                 </div>
                 <div className="surface-card rounded-lg p-2.5">
-                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#717269]">
+                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--lj-text-secondary)]">
                     Revealed Answer
                   </p>
                   <p className="leading-5 font-medium">
@@ -401,7 +401,7 @@ export default function CreateFlashcardModal({
           <div>
             <label
               htmlFor="fc-back"
-              className="mb-1.5 block text-xs font-semibold text-[#717269]"
+              className="mb-1.5 block text-xs font-semibold text-[var(--lj-text-secondary)]"
             >
               {type === "cloze" ? "Extra Notes / Source (Optional)" : "Back / Answer"}
             </label>
@@ -418,14 +418,14 @@ export default function CreateFlashcardModal({
                   ? "Optional context, formula derivation, or reference..."
                   : "e.g., O(n log n) because it divides into halves and merges linearly at each level."
               }
-              className="surface-inset w-full resize-y rounded-xl p-3 text-sm leading-6 outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+              className="surface-inset w-full resize-y rounded-xl p-3 text-sm leading-6 outline-none transition placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]"
             />
           </div>
 
           <div>
             <label
               htmlFor="fc-tags"
-              className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#717269]"
+              className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[var(--lj-text-secondary)]"
             >
               <Tag size={12} />
               Tags (comma separated)
@@ -436,7 +436,7 @@ export default function CreateFlashcardModal({
               value={tagsInput}
               onChange={(event) => setTagsInput(event.target.value)}
               placeholder="e.g., unit-3, algorithms, exam"
-              className="surface-inset w-full rounded-xl px-3 py-2.5 text-sm outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+              className="surface-inset w-full rounded-xl px-3 py-2.5 text-sm outline-none transition placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]"
             />
           </div>
 
@@ -446,7 +446,7 @@ export default function CreateFlashcardModal({
             </div>
           )}
 
-          <div className="flex flex-col-reverse gap-2.5 border-t border-black/10 pt-4 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-2.5 border-t border-[var(--lj-border)] pt-4 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={onClose}
@@ -456,7 +456,7 @@ export default function CreateFlashcardModal({
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-[#5B4AD8] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
+              className="rounded-lg bg-[var(--lj-primary-deep)] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
             >
               {isEditing ? "Save Changes" : "Save Flashcard"}
             </button>

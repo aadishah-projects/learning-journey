@@ -56,11 +56,6 @@ export const SUBJECT_ACCENT_PALETTE: readonly string[] = [
 ] as const;
 
 export const DEFAULT_SUBJECT_TRACKS: readonly SubjectTrack[] = [
-  {
-    id: "deep-learning",
-    name: "Deep Learning",
-    accentColor: "#9A8CFF",
-  },
   GENERAL_SUBJECT_TRACK,
 ] as const;
 

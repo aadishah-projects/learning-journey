@@ -142,24 +142,24 @@ export default function ImportedPlaylists({
     const completed = completedMap[playlist.playlistId] || [];
     const holding = holdingId === playlist.playlistId;
     return (
-      <article key={playlist.playlistId} className="flex items-center gap-3 border-b border-black/10 py-3 last:border-0">
-        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${complete ? "bg-[#3EE0A0]/10 text-[#208563]" : "bg-[#F3F1EB] text-[#717269]"}`}>
+      <article key={playlist.playlistId} className="flex items-center gap-3 border-b border-[var(--lj-border)] py-3 last:border-0">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${complete ? "bg-[#3EE0A0]/10 text-[#208563]" : "bg-[#F3F1EB] text-[var(--lj-text-secondary)]"}`}>
           {complete ? <CheckCircle2 size={17} /> : <ListVideo size={17} />}
         </span>
         <div className="min-w-0 flex-1">
           {playlist.separatePage ? (
-            <Link href={playlistPath(playlist.playlistId)} className="block truncate text-sm font-semibold text-[#24261F] hover:text-[#5140C8]">
+            <Link href={playlistPath(playlist.playlistId)} className="block truncate text-sm font-semibold text-[var(--lj-text)] hover:text-[var(--lj-primary-text)]">
               {playlist.playlistTitle}
             </Link>
           ) : (
-            <p className="truncate text-sm font-semibold text-[#24261F]">{playlist.playlistTitle}</p>
+            <p className="truncate text-sm font-semibold text-[var(--lj-text)]">{playlist.playlistTitle}</p>
           )}
-          <p className="mt-0.5 text-xs text-[#717269]">
+          <p className="mt-0.5 text-xs text-[var(--lj-text-secondary)]">
             {complete ? `${playlist.videos.length} lessons complete` : `${playlist.videos.length} lessons`}
           </p>
         </div>
         {complete && playlist.separatePage && (
-          <Link href={playlistPath(playlist.playlistId)} className="hidden text-xs font-semibold text-[#5140C8] sm:inline">Review</Link>
+          <Link href={playlistPath(playlist.playlistId)} className="hidden text-xs font-semibold text-[var(--lj-primary-text)] sm:inline">Review</Link>
         )}
         <PlaylistPageToggle playlist={playlist} onToggle={toggleSeparatePage} />
         <button type="button" title="Press and hold to remove" aria-label={holding ? "Keep holding to remove playlist" : "Hold to remove playlist"} onPointerDown={() => startHold(playlist.playlistId)} onPointerUp={stopHold} onPointerLeave={stopHold} onKeyDown={(event) => { if (!event.repeat && (event.key === " " || event.key === "Enter")) startHold(playlist.playlistId); }} onKeyUp={(event) => { if (event.key === " " || event.key === "Enter") stopHold(); }} className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-[#8C8D84] transition hover:bg-red-50 hover:text-red-600 active:scale-95"><span className="absolute inset-y-0 left-0 bg-red-100 transition-[width] duration-[1100ms] ease-linear" style={{ width: holding ? "100%" : "0%" }} /><Trash2 size={15} className="relative" /></button>
@@ -169,63 +169,63 @@ export default function ImportedPlaylists({
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-col gap-4 rounded-2xl border border-black/10 bg-white p-5 shadow-[0_14px_45px_rgba(35,32,22,.05)] sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-[var(--lj-border)] bg-[var(--lj-surface)] p-5 shadow-[0_14px_45px_rgba(35,32,22,.05)] sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-semibold text-[#24261F]">{title}</h2>
+          <h2 className="text-xl font-semibold text-[var(--lj-text)]">{title}</h2>
         </div>
         <div className="flex gap-2">
-          <button type="button" aria-label="Search playlists" onClick={() => setSearchOpen((open) => !open)} className="rounded-full border border-black/10 p-3 text-[#53554D] transition hover:bg-[#F1EFE8] active:scale-95"><Search size={18} /></button>
+          <button type="button" aria-label="Search playlists" onClick={() => setSearchOpen((open) => !open)} className="rounded-full border border-[var(--lj-border)] p-3 text-[#53554D] transition hover:bg-[#F1EFE8] active:scale-95"><Search size={18} /></button>
           <MagneticButton onClick={() => setImportOpen(true)} accentColor={accentColor}><Plus size={17} />{buttonLabel}</MagneticButton>
         </div>
       </div>
 
-      {searchOpen && <input autoFocus value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a playlist…" className="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-[#24261F] outline-none placeholder:text-[#92938B] focus:border-[#7C6FFF]" />}
+      {searchOpen && <input autoFocus value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a playlist…" className="w-full rounded-xl border border-[var(--lj-border)] bg-[var(--lj-surface)] px-4 py-3 text-[var(--lj-text)] outline-none placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]" />}
 
-      {!ready ? <div className="grid gap-3 md:grid-cols-2">{[0, 1].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl border border-black/10 bg-white/80" />)}</div> : visiblePlaylists.length === 0 ? (
+      {!ready ? <div className="grid gap-3 md:grid-cols-2">{[0, 1].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl border border-[var(--lj-border)] bg-white/80" />)}</div> : visiblePlaylists.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-black/15 bg-white/60 px-6 py-14 text-center">
           <ListVideo size={30} className="mx-auto text-[#5B4AD8]" />
-          <h3 className="mt-4 text-lg font-semibold text-[#24261F]">{search ? "No matching playlists" : emptyTitle}</h3>
+          <h3 className="mt-4 text-lg font-semibold text-[var(--lj-text)]">{search ? "No matching playlists" : emptyTitle}</h3>
         </div>
       ) : (
         <div className="space-y-7">
           {separatePagePlaylists.length > 0 && <section>
-            <h3 className="mb-2 text-sm font-semibold text-[#717269]">Separate pages</h3>
+            <h3 className="mb-2 text-sm font-semibold text-[var(--lj-text-secondary)]">Separate pages</h3>
             <div className="grid gap-3 md:grid-cols-2">
               {separatePagePlaylists.map((playlist) => {
             const completed = completedMap[playlist.playlistId] || [];
             const percent = playlist.videos.length ? Math.round(completed.length / playlist.videos.length * 100) : 0;
             const holding = holdingId === playlist.playlistId;
-            return <article key={playlist.playlistId} className="rounded-2xl border border-black/10 bg-white p-5">
+            return <article key={playlist.playlistId} className="rounded-2xl border border-[var(--lj-border)] bg-[var(--lj-surface)] p-5">
               <div className="flex items-start justify-between gap-3">
-                <Link href={playlistPath(playlist.playlistId)} className="min-w-0 flex-1 text-lg font-semibold text-[#24261F] hover:text-[#5140C8]">{playlist.playlistTitle}</Link>
+                <Link href={playlistPath(playlist.playlistId)} className="min-w-0 flex-1 text-lg font-semibold text-[var(--lj-text)] hover:text-[var(--lj-primary-text)]">{playlist.playlistTitle}</Link>
                 <div className="flex shrink-0 items-center gap-2"><PlaylistPageToggle playlist={playlist} onToggle={toggleSeparatePage} /><RemovePlaylistButton holding={holding} onPointerDown={() => startHold(playlist.playlistId)} onPointerUp={stopHold} onPointerLeave={stopHold} onKeyDown={(event) => { if (!event.repeat && (event.key === " " || event.key === "Enter")) startHold(playlist.playlistId); }} onKeyUp={(event) => { if (event.key === " " || event.key === "Enter") stopHold(); }} /></div>
               </div>
               <div className="mt-3 flex items-center justify-between text-sm text-[#696A62]"><span>{playlist.videos.length} lessons</span><span className="tabular-nums">{completed.length}/{playlist.videos.length}</span></div>
               <div className="mt-3">
                 <ProgressBar completed={completed.length} total={playlist.videos.length} percentage={percent} accentColor={accentColor} compact />
               </div>
-              <Link href={playlistPath(playlist.playlistId)} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#5140C8]">Open page <ArrowRight size={16} /></Link>
+              <Link href={playlistPath(playlist.playlistId)} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[var(--lj-primary-text)]">Open page <ArrowRight size={16} /></Link>
             </article>;
               })}
             </div>
           </section>}
 
-          {pendingPlaylists.length > 0 && <section className="rounded-2xl border border-black/10 bg-white px-4 py-2 sm:px-5">
-            <h3 className="pt-2 text-sm font-semibold text-[#717269]">Pending</h3>
+          {pendingPlaylists.length > 0 && <section className="rounded-2xl border border-[var(--lj-border)] bg-[var(--lj-surface)] px-4 py-2 sm:px-5">
+            <h3 className="pt-2 text-sm font-semibold text-[var(--lj-text-secondary)]">Pending</h3>
             {pendingPlaylists.map((playlist) => renderCompactPlaylist(playlist, false))}
           </section>}
 
-          {completedPlaylists.length > 0 && <section className="rounded-2xl border border-black/10 bg-white px-4 py-2 sm:px-5">
-            <h3 className="pt-2 text-sm font-semibold text-[#717269]">Completed</h3>
+          {completedPlaylists.length > 0 && <section className="rounded-2xl border border-[var(--lj-border)] bg-[var(--lj-surface)] px-4 py-2 sm:px-5">
+            <h3 className="pt-2 text-sm font-semibold text-[var(--lj-text-secondary)]">Completed</h3>
             {completedPlaylists.map((playlist) => renderCompactPlaylist(playlist, true))}
           </section>}
         </div>
       )}
 
-      {importOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#22231F]/55 p-4 backdrop-blur-sm" onMouseDown={() => setImportOpen(false)}><form onSubmit={(event) => { event.preventDefault(); void importPlaylist(); }} onMouseDown={(event) => event.stopPropagation()} className="w-full max-w-md rounded-3xl border border-black/10 bg-[#FBFAF6] p-6 shadow-2xl">
-        <div className="mb-5 flex items-center justify-between"><h3 className="text-2xl font-semibold text-[#24261F]">Add a playlist</h3><button type="button" aria-label="Close importer" onClick={() => setImportOpen(false)} className="rounded-full p-2 text-[#66675F] hover:bg-black/5"><X size={19} /></button></div>
-        <label htmlFor="playlist-url" className="text-sm font-medium text-[#55564F]">YouTube playlist URL</label><input id="playlist-url" type="url" required value={playlistUrl} onChange={(event) => setPlaylistUrl(event.target.value)} placeholder="https://youtube.com/playlist?list=…" className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm text-[#24261F] outline-none focus:border-[#7C6FFF]" />
-        <button type="submit" disabled={importing || !playlistUrl.trim()} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#5B4AD8] px-4 py-3 font-semibold text-white transition hover:bg-[#4939C3] active:scale-[.98] disabled:cursor-wait disabled:opacity-70">{importing ? <LoaderCircle size={17} className="animate-spin" /> : <Plus size={17} />}{importing ? "Fetching playlist…" : "Import playlist"}</button>
+      {importOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#22231F]/55 p-4 backdrop-blur-sm" onMouseDown={() => setImportOpen(false)}><form onSubmit={(event) => { event.preventDefault(); void importPlaylist(); }} onMouseDown={(event) => event.stopPropagation()} className="w-full max-w-md rounded-3xl border border-[var(--lj-border)] bg-[var(--lj-surface)] p-6 shadow-2xl">
+        <div className="mb-5 flex items-center justify-between"><h3 className="text-2xl font-semibold text-[var(--lj-text)]">Add a playlist</h3><button type="button" aria-label="Close importer" onClick={() => setImportOpen(false)} className="rounded-full p-2 text-[#66675F] hover:bg-black/5"><X size={19} /></button></div>
+        <label htmlFor="playlist-url" className="text-sm font-medium text-[#55564F]">YouTube playlist URL</label><input id="playlist-url" type="url" required value={playlistUrl} onChange={(event) => setPlaylistUrl(event.target.value)} placeholder="https://youtube.com/playlist?list=…" className="mt-2 w-full rounded-xl border border-[var(--lj-border)] bg-[var(--lj-surface)] px-4 py-3 text-sm text-[var(--lj-text)] outline-none focus:border-[#7C6FFF]" />
+        <button type="submit" disabled={importing || !playlistUrl.trim()} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--lj-primary-deep)] px-4 py-3 font-semibold text-white transition hover:bg-[#4939C3] active:scale-[.98] disabled:cursor-wait disabled:opacity-70">{importing ? <LoaderCircle size={17} className="animate-spin" /> : <Plus size={17} />}{importing ? "Fetching playlist…" : "Import playlist"}</button>
       </form></div>}
     </section>
   );
@@ -253,7 +253,7 @@ function PlaylistPageToggle({ playlist, onToggle }: { playlist: ImportedPlaylist
   const enabled = Boolean(playlist.separatePage);
   return (
     <button type="button" role="switch" aria-checked={enabled} aria-label={`Separate page for ${playlist.playlistTitle}`} title={enabled ? "Separate page enabled" : "Enable separate page"} onClick={() => onToggle(playlist.playlistId)} className="inline-flex shrink-0 items-center gap-2 rounded-full px-2 py-1 text-xs font-medium text-[#66675F] transition hover:bg-[#F3F1EA]">
-      <span className={`relative flex h-5 w-9 items-center rounded-full px-0.5 transition-colors ${enabled ? "justify-end bg-[#5B4AD8]" : "justify-start bg-[#C9C9C1]"}`}><span className="h-4 w-4 rounded-full bg-white shadow-sm" /></span>
+      <span className={`relative flex h-5 w-9 items-center rounded-full px-0.5 transition-colors ${enabled ? "justify-end bg-[var(--lj-primary-deep)]" : "justify-start bg-[#C9C9C1]"}`}><span className="h-4 w-4 rounded-full bg-[var(--lj-surface)] shadow-sm" /></span>
       <span className="whitespace-nowrap">Separate page</span>
     </button>
   );

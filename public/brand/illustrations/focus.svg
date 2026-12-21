@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220" fill="none">
+  <title>Focus Session</title>
+  <circle cx="160" cy="110" r="66" fill="#1D211D" stroke="#2F352F" stroke-width="3"/>
+  <path d="M160 44A66 66 0 1 1 98 132" stroke="#7C6FFF" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="160" cy="110" r="6" fill="#EEEDE7"/>
+  <path d="M160 110V76M160 110L184 124" stroke="#EEEDE7" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="160" cy="44" r="7" fill="#3EE0A0"/>
+</svg>

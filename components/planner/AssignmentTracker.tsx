@@ -320,10 +320,10 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
 
   return (
     <section className="surface-card rounded-2xl p-5 sm:p-6">
-      <div className="flex flex-col gap-4 border-b border-black/10 pb-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-[var(--lj-border)] pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-xl font-bold">Assignments &amp; Deadlines</h2>
-          <p className="mt-1 text-sm tabular-nums text-[#717269]">
+          <p className="mt-1 text-sm tabular-nums text-[var(--lj-text-secondary)]">
             {summary.active} active · {summary.urgentCount} urgent ·{" "}
             {summary.totalEstimatedHoursRemaining}h estimated remaining
           </p>
@@ -331,7 +331,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
         <button
           type="button"
           onClick={() => (formOpen ? closeForm() : openCreateForm())}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#5B4AD8] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--lj-primary-deep)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
         >
           {formOpen ? <X size={16} /> : <Plus size={16} />}
           {formOpen ? "Close form" : "New assignment"}
@@ -351,7 +351,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-[#717269]">
+              <label className="mb-1.5 block text-xs font-medium text-[var(--lj-text-secondary)]">
                 Title *
               </label>
               <input
@@ -362,12 +362,12 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
                   setDraft((prev) => ({ ...prev, title: e.target.value }))
                 }
                 placeholder="e.g., Implement A* Search Lab 3"
-                className="surface-card w-full rounded-lg px-3 py-2 text-sm outline-none placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+                className="surface-card w-full rounded-lg px-3 py-2 text-sm outline-none placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[#717269]">
+              <label className="mb-1.5 block text-xs font-medium text-[var(--lj-text-secondary)]">
                 Category
               </label>
               <select
@@ -388,7 +388,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[#717269]">
+              <label className="mb-1.5 block text-xs font-medium text-[var(--lj-text-secondary)]">
                 Kind
               </label>
               <select
@@ -409,7 +409,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[#717269]">
+              <label className="mb-1.5 block text-xs font-medium text-[var(--lj-text-secondary)]">
                 Due Date
               </label>
               <input
@@ -423,7 +423,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[#717269]">
+              <label className="mb-1.5 block text-xs font-medium text-[var(--lj-text-secondary)]">
                 Estimated Hours
               </label>
               <input
@@ -443,7 +443,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[#717269]">
+              <label className="mb-1.5 block text-xs font-medium text-[var(--lj-text-secondary)]">
                 Priority
               </label>
               <select
@@ -463,7 +463,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[#717269]">
+              <label className="mb-1.5 block text-xs font-medium text-[var(--lj-text-secondary)]">
                 Status
               </label>
               <select
@@ -483,7 +483,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-[#717269]">
+              <label className="mb-1.5 block text-xs font-medium text-[var(--lj-text-secondary)]">
                 Notes (optional)
               </label>
               <textarea
@@ -493,7 +493,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
                   setDraft((prev) => ({ ...prev, notes: e.target.value }))
                 }
                 placeholder="Submission details, chapters, or rubric reminders..."
-                className="surface-card w-full rounded-lg px-3 py-2 text-sm outline-none placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+                className="surface-card w-full rounded-lg px-3 py-2 text-sm outline-none placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]"
               />
             </div>
           </div>
@@ -508,7 +508,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-[#5B4AD8] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
+              className="rounded-lg bg-[var(--lj-primary-deep)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
             >
               {editingId ? "Save changes" : "Add assignment"}
             </button>
@@ -521,7 +521,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
         <div className="relative">
           <Search
             size={15}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#85867D]"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--lj-text-muted)]"
           />
           <input
             type="text"
@@ -529,7 +529,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search assignments..."
             aria-label="Search assignments"
-            className="surface-inset w-full rounded-lg py-2 pl-9 pr-3 text-sm outline-none placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+            className="surface-inset w-full rounded-lg py-2 pl-9 pr-3 text-sm outline-none placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]"
           />
         </div>
 
@@ -590,7 +590,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
                 ? "No assignments tracked yet"
                 : "No matching assignments"}
             </p>
-            <p className="mt-1 text-xs text-[#717269]">
+            <p className="mt-1 text-xs text-[var(--lj-text-secondary)]">
               {items.length === 0
                 ? "Add an assignment, lab, project, or exam to track urgency and link focus sessions."
                 : "Try clearing a filter or adjusting your search query."}
@@ -624,7 +624,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
                       className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border transition ${
                         isDone
                           ? "tone-emerald"
-                          : "surface-card text-[#85867D] hover:border-[#3EE0A0]/50"
+                          : "surface-card text-[var(--lj-text-muted)] hover:border-[#3EE0A0]/50"
                       }`}
                     >
                       {isDone ? <CheckCircle2 size={15} /> : <Circle size={15} />}
@@ -634,7 +634,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
                       <div className="flex flex-wrap items-center gap-2">
                         <h3
                           className={`text-sm font-semibold ${
-                            isDone ? "text-[#85867D] line-through" : ""
+                            isDone ? "text-[var(--lj-text-muted)] line-through" : ""
                           }`}
                         >
                           {item.title}
@@ -649,7 +649,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
                         </span>
                       </div>
 
-                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#717269]">
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--lj-text-secondary)]">
                         <span
                           className="surface-card inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
                           style={{
@@ -674,14 +674,14 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
                         </span>
 
                         {item.dueDate && (
-                          <span className="inline-flex items-center gap-1 text-[11px] tabular-nums text-[#717269]">
+                          <span className="inline-flex items-center gap-1 text-[11px] tabular-nums text-[var(--lj-text-secondary)]">
                             <Calendar size={12} />
                             {item.dueDate}
                           </span>
                         )}
 
                         {item.estimatedHours > 0 && (
-                          <span className="inline-flex items-center gap-1 text-[11px] tabular-nums text-[#717269]">
+                          <span className="inline-flex items-center gap-1 text-[11px] tabular-nums text-[var(--lj-text-secondary)]">
                             <Clock size={12} />
                             {item.estimatedHours}h
                           </span>
@@ -689,7 +689,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
                       </div>
 
                       {item.notes && (
-                        <p className="mt-2 text-xs leading-5 text-[#717269]">
+                        <p className="mt-2 text-xs leading-5 text-[var(--lj-text-secondary)]">
                           {item.notes}
                         </p>
                       )}
@@ -721,7 +721,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
                       type="button"
                       onClick={() => openEditForm(item)}
                       aria-label={`Edit ${item.title}`}
-                      className="surface-card flex h-8 w-8 items-center justify-center rounded-lg text-[#717269] transition hover:border-[#7C6FFF]/50"
+                      className="surface-card flex h-8 w-8 items-center justify-center rounded-lg text-[var(--lj-text-secondary)] transition hover:border-[#7C6FFF]/50"
                     >
                       <Edit3 size={14} />
                     </button>
@@ -730,7 +730,7 @@ export default function AssignmentTracker({ initialSubjectFilter = "all" }: { in
                       type="button"
                       onClick={() => handleDelete(item)}
                       aria-label={`Delete ${item.title}`}
-                      className="surface-card flex h-8 w-8 items-center justify-center rounded-lg text-[#717269] transition hover:border-[#FF7C7C]/60"
+                      className="surface-card flex h-8 w-8 items-center justify-center rounded-lg text-[var(--lj-text-secondary)] transition hover:border-[#FF7C7C]/60"
                     >
                       <Trash2 size={14} />
                     </button>

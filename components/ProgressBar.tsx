@@ -29,16 +29,16 @@ export default function ProgressBar({
     <div className="w-full">
       {(label || valueLabel) && (
         <div className="mb-2 flex items-center justify-between gap-3">
-          <span className="text-sm text-[#717269]">
+          <span className="text-sm text-[var(--lj-text-secondary)]">
             {label ?? "Progress"}
           </span>
-          <span className="shrink-0 text-sm font-semibold tabular-nums text-[#24261F]">
+          <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--lj-text)]">
             {displayValue}
           </span>
         </div>
       )}
       <div
-        className={`relative w-full overflow-hidden rounded-full border border-black/10 bg-black/45 shadow-inner ${
+        className={`relative w-full overflow-hidden rounded-full border border-[var(--lj-border)] bg-black/45 shadow-inner ${
           compact ? "h-2" : "h-3"
         }`}
       >
@@ -56,7 +56,7 @@ export default function ProgressBar({
         </div>
       </div>
       {!label && !valueLabel && !compact && (
-        <p className="mt-1 text-center text-xs tabular-nums text-[#717269]">
+        <p className="mt-1 text-center text-xs tabular-nums text-[var(--lj-text-secondary)]">
           {percent}%
         </p>
       )}

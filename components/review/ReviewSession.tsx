@@ -241,21 +241,21 @@ export default function ReviewSession({
           <CheckCircle2 size={28} />
         </div>
         <h2 className="mt-5 text-2xl font-bold">Session Complete</h2>
-        <p className="mt-2 text-sm text-[#717269]">
+        <p className="mt-2 text-sm text-[var(--lj-text-secondary)]">
           You finished all due cards in{" "}
           <span className="font-semibold">{filterTrackName}</span>.
         </p>
 
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
           <div className="surface-inset rounded-xl p-3">
-            <p className="text-[11px] font-medium text-[#717269]">Reviews</p>
+            <p className="text-[11px] font-medium text-[var(--lj-text-secondary)]">Reviews</p>
             <p className="mt-1 text-xl font-bold tabular-nums">
               {reviewedCount}
             </p>
           </div>
           {RATING_META.map((item) => (
             <div key={item.rating} className="surface-inset rounded-xl p-3">
-              <p className="text-[11px] font-medium text-[#717269]">
+              <p className="text-[11px] font-medium text-[var(--lj-text-secondary)]">
                 {item.label}
               </p>
               <p className="mt-1 text-xl font-bold tabular-nums">
@@ -268,7 +268,7 @@ export default function ReviewSession({
         <button
           type="button"
           onClick={onExit}
-          className="mt-7 inline-flex items-center gap-2 rounded-lg bg-[#5B4AD8] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
+          className="mt-7 inline-flex items-center gap-2 rounded-lg bg-[var(--lj-primary-deep)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
         >
           <ArrowLeft size={16} />
           Back to Deck Manager
@@ -309,7 +309,7 @@ export default function ReviewSession({
       </div>
 
       <div className="surface-card rounded-2xl p-6 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--lj-border)] pb-4">
           <div className="flex flex-wrap items-center gap-2">
             <span
               className="surface-inset inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium"
@@ -335,7 +335,7 @@ export default function ReviewSession({
             )}
           </div>
 
-          <div className="text-xs tabular-nums text-[#717269]">
+          <div className="text-xs tabular-nums text-[var(--lj-text-secondary)]">
             Reps {currentCard.repetitions} · Interval{" "}
             {currentCard.intervalDays > 0
               ? formatIntervalLabel(currentCard.intervalDays)
@@ -350,7 +350,7 @@ export default function ReviewSession({
             className="col-start-1 row-start-1 transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
             style={{ transform: isFlipped ? "rotateY(-180deg)" : "rotateY(0deg)", backfaceVisibility: "hidden" }}
           >
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#717269]">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--lj-text-secondary)]">
               {currentCard.type === "cloze" ? "Cloze Prompt" : "Question"}
             </p>
             {currentCard.type === "cloze" && parsedCloze ? (
@@ -371,7 +371,7 @@ export default function ReviewSession({
               {currentCard.type === "cloze" && parsedCloze ? parsedCloze.revealedText : currentCard.back}
             </div>
             {currentCard.type === "cloze" && currentCard.back.trim() && (
-              <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-[#717269]">{currentCard.back}</p>
+              <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-[var(--lj-text-secondary)]">{currentCard.back}</p>
             )}
           </div>
         </div>
@@ -389,12 +389,12 @@ export default function ReviewSession({
           </div>
         )}
 
-        <div className="border-t border-black/10 pt-5">
+        <div className="border-t border-[var(--lj-border)] pt-5">
           {!isFlipped ? (
             <button
               type="button"
               onClick={() => setIsFlipped(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#5B4AD8] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--lj-primary-deep)] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
             >
               <Eye size={18} />
               Show Answer
@@ -405,13 +405,13 @@ export default function ReviewSession({
           ) : (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#717269]">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--lj-text-secondary)]">
                   Rate Recall
                 </span>
                 <button
                   type="button"
                   onClick={() => setIsFlipped(false)}
-                  className="inline-flex items-center gap-1.5 text-xs text-[#717269] transition hover:opacity-80"
+                  className="inline-flex items-center gap-1.5 text-xs text-[var(--lj-text-secondary)] transition hover:opacity-80"
                 >
                   <EyeOff size={13} />
                   Hide answer (Space)
@@ -442,7 +442,7 @@ export default function ReviewSession({
         </div>
       </div>
 
-      <div className="flex items-center justify-center gap-2 text-xs text-[#717269]">
+      <div className="flex items-center justify-center gap-2 text-xs text-[var(--lj-text-secondary)]">
         <Keyboard size={14} />
         <span>
           Shortcuts: <code className="md-code rounded px-1 py-0.5 font-mono text-[11px]">Space</code> flip card ·{" "}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220" fill="none">
+  <title>Study Progress</title>
+  <rect x="44" y="36" width="232" height="148" rx="16" fill="#1D211D" stroke="#2F352F" stroke-width="2"/>
+  <path d="M72 152L116 124L162 132L208 86L244 74" stroke="#7C6FFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="72" cy="152" r="5" fill="#5B4AD8"/>
+  <circle cx="116" cy="124" r="5" fill="#7C6FFF"/>
+  <circle cx="162" cy="132" r="5" fill="#7C6FFF"/>
+  <circle cx="208" cy="86" r="5" fill="#7C6FFF"/>
+  <circle cx="244" cy="74" r="8" fill="#3EE0A0"/>
+  <line x1="68" y1="164" x2="252" y2="164" stroke="#2F352F" stroke-width="2"/>
+</svg>

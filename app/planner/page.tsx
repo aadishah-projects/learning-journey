@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import AssignmentTracker from "@/components/planner/AssignmentTracker";
 import FocusAnalyticsCharts from "@/components/planner/FocusAnalyticsCharts";
+import { BrandArt, BadgeArt } from "@/components/BrandAssets";
 import { getPlannerSummary, getTodayFocusStats } from "@/lib/planner";
 import {
   getAssignments,
@@ -90,11 +91,12 @@ export default function PlannerPage() {
     <div className="mx-auto max-w-7xl space-y-6">
       <section className="surface-card rounded-2xl p-6 sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <BrandArt name="focus" className="order-last hidden w-28 sm:block" />
           <div className="max-w-3xl">
             <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
               Planner &amp; Focus
             </h1>
-            <p className="mt-2.5 text-sm leading-6 text-[#717269] sm:text-base">
+            <p className="mt-2.5 text-sm leading-6 text-[var(--lj-text-secondary)] sm:text-base">
               Track deadlines by urgency, run Pomodoro focus sessions linked to
               your tasks, and monitor 12-week study consistency.
             </p>
@@ -102,7 +104,7 @@ export default function PlannerPage() {
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("open-focus-timer"))}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#5B4AD8] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#4939C3] active:scale-[0.98]"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--lj-primary-deep)] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#4939C3] active:scale-[0.98]"
           >
             <Timer size={17} />
             Open focus timer
@@ -167,12 +169,14 @@ function KpiCard({ label, value, suffix, Icon, toneClass }: KpiCardProps) {
       <div
         className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl border ${toneClass}`}
       >
-        <Icon size={20} />
+        {suffix === "days" && value >= 7
+          ? <BadgeArt name={value >= 30 ? "streak_30" : "streak_7"} className="h-8 w-8" />
+          : <Icon size={20} />}
       </div>
-      <p className="text-xs font-medium text-[#717269]">{label}</p>
+      <p className="text-xs font-medium text-[var(--lj-text-secondary)]">{label}</p>
       <div className="mt-2 flex items-end gap-1.5">
         <span className="text-3xl font-bold tabular-nums">{value}</span>
-        <span className="pb-1 text-xs tabular-nums text-[#717269]">
+        <span className="pb-1 text-xs tabular-nums text-[var(--lj-text-secondary)]">
           {suffix}
         </span>
       </div>

@@ -204,7 +204,7 @@ export default function DeepLearningPage() {
 
   if (progress.length === 0) {
     return (
-      <div className="mx-auto max-w-5xl rounded-2xl border border-black/10 bg-white/85 p-8 text-center text-[#717269]">
+      <div className="mx-auto max-w-5xl rounded-2xl border border-[var(--lj-border)] bg-white/85 p-8 text-center text-[var(--lj-text-secondary)]">
         Loading tracker...
       </div>
     );
@@ -212,15 +212,15 @@ export default function DeepLearningPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <section className="rounded-2xl border border-black/10 bg-white/90 p-6 shadow-2xl shadow-black/20 sm:p-8">
+      <section className="rounded-2xl border border-[var(--lj-border)] bg-white/90 p-6 shadow-2xl shadow-black/20 sm:p-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
-            <h1 className="text-4xl font-semibold leading-tight tracking-tight text-[#24261F] sm:text-5xl">
+            <h1 className="text-4xl font-semibold leading-tight tracking-tight text-[var(--lj-text)] sm:text-5xl">
               100 Days of Deep Learning
             </h1>
           </div>
 
-          <div className="w-full rounded-xl border border-black/10 bg-[#F5F3EC] p-4 lg:w-80">
+          <div className="w-full rounded-xl border border-[var(--lj-border)] bg-[var(--lj-surface-elevated)] p-4 lg:w-80">
             <ProgressBar
               completed={dlProgress.completed}
               total={dlProgress.total}
@@ -263,18 +263,18 @@ export default function DeepLearningPage() {
         />
       </section>
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-black/10 bg-white/80 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <section className="flex flex-col gap-3 rounded-2xl border border-[var(--lj-border)] bg-white/80 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black/10 bg-[#F5F3EC] text-[#717269]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--lj-border)] bg-[var(--lj-surface-elevated)] text-[var(--lj-text-secondary)]">
             <Gauge size={19} />
           </div>
           <div>
-            <p className="text-sm font-semibold text-[#24261F]">
+            <p className="text-sm font-semibold text-[var(--lj-text)]">
               Playback speed
             </p>
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-2 rounded-xl border border-black/10 bg-[#F5F3EC] p-1">
+        <div className="grid grid-cols-3 gap-2 rounded-xl border border-[var(--lj-border)] bg-[var(--lj-surface-elevated)] p-1">
           {[1, 1.25, 1.5].map((item) => (
             <button
               key={item}
@@ -282,8 +282,8 @@ export default function DeepLearningPage() {
               onClick={() => handleSpeedChange(item)}
               className={`rounded-lg px-4 py-2 text-sm font-semibold tabular-nums transition ${
                 speed === item
-                  ? "bg-[#5B4AD8] text-white shadow-lg shadow-[#7C6FFF]/20"
-                  : "text-[#717269] hover:bg-black/[0.04] hover:text-[#24261F]"
+                  ? "bg-[var(--lj-primary-deep)] text-white shadow-lg shadow-[#7C6FFF]/20"
+                  : "text-[var(--lj-text-secondary)] hover:bg-black/[0.04] hover:text-[var(--lj-text)]"
               }`}
             >
               {item}x
@@ -292,8 +292,8 @@ export default function DeepLearningPage() {
         </div>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-black/10 bg-white/80 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-xl font-semibold text-[#24261F]">Days and lessons</h2>
+      <section className="flex flex-col gap-3 rounded-2xl border border-[var(--lj-border)] bg-white/80 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-xl font-semibold text-[var(--lj-text)]">Days and lessons</h2>
       </section>
 
       <section className="space-y-4">
@@ -316,7 +316,7 @@ export default function DeepLearningPage() {
               className={`overflow-hidden rounded-2xl border bg-white/85 transition ${
                 complete
                   ? "border-[#3EE0A0]/35 shadow-lg shadow-[#3EE0A0]/5"
-                  : "border-black/10"
+                  : "border-[var(--lj-border)]"
               }`}
             >
               <div className="flex flex-col gap-4 p-4 transition hover:bg-black/[0.02] sm:flex-row sm:items-center sm:justify-between sm:p-5">
@@ -340,8 +340,8 @@ export default function DeepLearningPage() {
                       <h2
                         className={`text-lg font-semibold ${
                           complete
-                            ? "text-[#85867D] line-through"
-                            : "text-[#24261F]"
+                            ? "text-[var(--lj-text-muted)] line-through"
+                            : "text-[var(--lj-text)]"
                         }`}
                       >
                         Day {day}: {dayNames[day - 1]}
@@ -352,7 +352,7 @@ export default function DeepLearningPage() {
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-sm text-[#717269]">
+                    <p className="mt-1 text-sm text-[var(--lj-text-secondary)]">
                       {completedCount}/{videos.length} videos complete
                     </p>
                   </div>
@@ -381,7 +381,7 @@ export default function DeepLearningPage() {
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition ${
                       complete
                         ? "border-[#3EE0A0]/50 bg-[#3EE0A0]/15 text-[#23754F]"
-                        : "border-black/15 bg-[#F5F3EC] text-[#92938B] hover:border-[#3EE0A0]/50 hover:text-[#23754F]"
+                        : "border-black/15 bg-[var(--lj-surface-elevated)] text-[var(--lj-text-muted)] hover:border-[#3EE0A0]/50 hover:text-[#23754F]"
                     }`}
                   >
                     <CheckCircle2 size={18} />
@@ -390,7 +390,7 @@ export default function DeepLearningPage() {
                     type="button"
                     aria-label="Toggle day lessons"
                     onClick={() => setExpandedDay(isExpanded ? 0 : day)}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#717269] transition hover:bg-black/[0.04] hover:text-[#24261F]"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--lj-text-secondary)] transition hover:bg-black/[0.04] hover:text-[var(--lj-text)]"
                   >
                     <ChevronDown
                       size={22}
@@ -401,7 +401,7 @@ export default function DeepLearningPage() {
               </div>
 
               {isExpanded && (
-                <div className="border-t border-black/10 p-3 sm:p-5">
+                <div className="border-t border-[var(--lj-border)] p-3 sm:p-5">
                   <div className="space-y-2">
                     {videos.map((video, index) => {
                       const done = dayProgress[index] || false;
@@ -415,7 +415,7 @@ export default function DeepLearningPage() {
                           className={`group flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${
                             done
                               ? "border-[#3EE0A0]/25 bg-[#3EE0A0]/10"
-                              : "border-black/10 bg-[#F5F3EC] hover:border-black/15 hover:bg-black/[0.03]"
+                              : "border-[var(--lj-border)] bg-[var(--lj-surface-elevated)] hover:border-black/15 hover:bg-black/[0.03]"
                           }`}
                         >
                           <input
@@ -431,7 +431,7 @@ export default function DeepLearningPage() {
                             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition ${
                               done
                                 ? "border-[#3EE0A0]/50 bg-[#3EE0A0]/15 text-[#23754F]"
-                                : "border-black/15 bg-[#F5F3EC] text-[#92938B] group-hover:text-[#24261F]"
+                                : "border-black/15 bg-[var(--lj-surface-elevated)] text-[var(--lj-text-muted)] group-hover:text-[var(--lj-text)]"
                             }`}
                           >
                             {done ? <CheckCircle2 size={18} /> : <PlayCircle size={17} />}
@@ -456,10 +456,10 @@ export default function DeepLearningPage() {
                                       )}`,
                                 })
                               }
-                              className={`block w-full text-left text-sm font-medium leading-6 transition hover:text-[#24261F] ${
+                              className={`block w-full text-left text-sm font-medium leading-6 transition hover:text-[var(--lj-text)] ${
                                 done
-                                  ? "text-[#85867D] line-through"
-                                  : "text-[#24261F]"
+                                  ? "text-[var(--lj-text-muted)] line-through"
+                                  : "text-[var(--lj-text)]"
                               }`}
                             >
                               {video.title}
@@ -467,13 +467,13 @@ export default function DeepLearningPage() {
                             {!done && (
                               <div className="mt-2 flex items-center gap-2">
                                 <div className="h-1 min-w-12 flex-1 overflow-hidden rounded-full bg-black/10">
-                                  <div className="h-full rounded-full bg-[#5B4AD8] transition-[width] duration-500" style={{ width: `${watchPercent}%` }} />
+                                  <div className="h-full rounded-full bg-[var(--lj-primary-deep)] transition-[width] duration-500" style={{ width: `${watchPercent}%` }} />
                                 </div>
-                                <span className="shrink-0 text-[10px] tabular-nums text-[#85867D]">{formatWatchTime(watched)} / {formatWatchTime(durationSeconds)}</span>
+                                <span className="shrink-0 text-[10px] tabular-nums text-[var(--lj-text-muted)]">{formatWatchTime(watched)} / {formatWatchTime(durationSeconds)}</span>
                               </div>
                             )}
                           </div>
-                          <span className="shrink-0 rounded-full border border-black/10 px-2 py-1 text-xs tabular-nums text-[#717269]">
+                          <span className="shrink-0 rounded-full border border-[var(--lj-border)] px-2 py-1 text-xs tabular-nums text-[var(--lj-text-secondary)]">
                             {video.duration}m
                           </span>
                         </div>
@@ -529,7 +529,7 @@ interface StatCardProps {
 
 function StatCard({ label, value, suffix, Icon, tone }: StatCardProps) {
   return (
-    <div className="rounded-2xl border border-black/10 bg-white/85 p-4">
+    <div className="rounded-2xl border border-[var(--lj-border)] bg-white/85 p-4">
       <div
         className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl border"
         style={{
@@ -540,12 +540,12 @@ function StatCard({ label, value, suffix, Icon, tone }: StatCardProps) {
       >
         <Icon size={20} />
       </div>
-      <p className="text-sm text-[#85867D]">
+      <p className="text-sm text-[var(--lj-text-muted)]">
         {label}
       </p>
       <div className="mt-3 flex items-end gap-1">
-        <span className="text-3xl font-semibold tabular-nums text-[#24261F]">{value}</span>
-        <span className="pb-1 text-sm text-[#717269]">{suffix}</span>
+        <span className="text-3xl font-semibold tabular-nums text-[var(--lj-text)]">{value}</span>
+        <span className="pb-1 text-sm text-[var(--lj-text-secondary)]">{suffix}</span>
       </div>
     </div>
   );

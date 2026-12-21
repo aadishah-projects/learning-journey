@@ -51,7 +51,7 @@ export default function Toast() {
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className="flex items-center gap-3 rounded-xl border border-black/10 bg-white/95 px-4 py-3 text-[#24261F] shadow-2xl shadow-black/30 backdrop-blur animate-in fade-in slide-in-from-bottom-4 duration-300"
+          className="flex items-center gap-3 rounded-xl border border-[var(--lj-border)] bg-white/95 px-4 py-3 text-[var(--lj-text)] shadow-2xl shadow-black/30 backdrop-blur animate-in fade-in slide-in-from-bottom-4 duration-300"
         >
           <span className="rounded-md bg-[#3EE0A0]/10 px-2 py-1 text-xs font-semibold text-[#23754F]">
             {toast.icon || "OK"}

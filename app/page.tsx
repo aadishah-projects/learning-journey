@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import HomePlaylistImporter from "@/components/HomePlaylistImporter";
+import { AchievementShelf } from "@/components/StudyAchievements";
 import ProgressBar from "@/components/ProgressBar";
 import { useAuth } from "@/contexts/AuthContext";
 import { getPlannerSummary, getTodayFocusStats } from "@/lib/planner";
@@ -185,10 +186,10 @@ export default function Dashboard() {
 
   return (
     <div className="dashboard mx-auto max-w-6xl space-y-10 lg:space-y-12">
-      <section className="grid items-end gap-8 border-b border-black/10 pb-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
+      <section className="grid items-end gap-8 border-b border-[var(--lj-border)] pb-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
         <div className="max-w-2xl py-2">
-          <p className="text-sm font-medium text-[#85867D]">Your learning dashboard</p>
-          <h1 className="mt-3 text-4xl font-bold leading-tight tracking-tight text-[#24261F] sm:text-5xl">
+          <p className="text-sm font-medium text-[var(--lj-text-muted)]">Your learning dashboard</p>
+          <h1 className="mt-3 text-4xl font-bold leading-tight tracking-tight text-[var(--lj-text)] sm:text-5xl">
             Welcome back, {userName.split(" ")[0]}.
           </h1>
           <p className="mt-4 max-w-xl text-base leading-7 text-[#A7A7A7]">
@@ -243,7 +244,7 @@ export default function Dashboard() {
 
       <section
         aria-label="Progress summary"
-        className="grid grid-cols-2 gap-y-6 border-b border-black/10 pb-7 sm:grid-cols-3 sm:gap-0"
+        className="grid grid-cols-2 gap-y-6 border-b border-[var(--lj-border)] pb-7 sm:grid-cols-3 sm:gap-0"
       >
         <SummaryStat
           label="Videos"
@@ -375,6 +376,7 @@ export default function Dashboard() {
             )}
           </div>
           <div>
+            <AchievementShelf />
             <h3 className="mb-3 text-sm font-semibold text-[#F0F0F0]">Badges</h3>
             {badges.slice(0, 5).map((badge) => {
               const earned = earnedBadges.includes(badge.id);

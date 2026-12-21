@@ -165,18 +165,18 @@ export default function VideoPlayerModal({
       onMouseDown={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-[960px] flex-col overflow-hidden rounded-xl border border-black/10 bg-white shadow-2xl shadow-black/40 md:w-[80vw]"
+        className="flex max-h-[92vh] w-full max-w-[960px] flex-col overflow-hidden rounded-xl border border-[var(--lj-border)] bg-[var(--lj-surface)] shadow-2xl shadow-black/40 md:w-[80vw]"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-black/10 px-4 py-3">
-          <p className="truncate text-sm font-semibold text-[#24261F]">
+        <div className="flex items-center justify-between border-b border-[var(--lj-border)] px-4 py-3">
+          <p className="truncate text-sm font-semibold text-[var(--lj-text)]">
             Now playing
           </p>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close player"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#717269] transition hover:bg-black/[0.04] hover:text-[#24261F]"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--lj-text-secondary)] transition hover:bg-black/[0.04] hover:text-[var(--lj-text)]"
           >
             <X size={19} />
           </button>
@@ -193,7 +193,7 @@ export default function VideoPlayerModal({
               className="h-full w-full"
             />
           ) : (
-            <div className="flex h-full items-center justify-center p-6 text-center text-sm leading-6 text-[#717269]">
+            <div className="flex h-full items-center justify-center p-6 text-center text-sm leading-6 text-[var(--lj-text-secondary)]">
               Open this lesson on YouTube from the button below.
             </div>
           )}
@@ -201,16 +201,16 @@ export default function VideoPlayerModal({
 
         <div className="space-y-4 p-5">
           <div>
-            <h2 className="text-xl font-semibold leading-7 text-[#24261F]">
+            <h2 className="text-xl font-semibold leading-7 text-[var(--lj-text)]">
               {video.title}
             </h2>
-            <p className="mt-2 text-sm text-[#717269]">{video.duration}</p>
+            <p className="mt-2 text-sm text-[var(--lj-text-secondary)]">{video.duration}</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-black/10 bg-[#F5F3EC] p-3">
-            <span className="inline-flex items-center gap-2 text-sm font-medium text-[#717269]"><Gauge size={16} />Playback speed</span>
-            <div className="ml-auto flex gap-1 rounded-lg bg-[#F5F3EC] p-1" role="group" aria-label="Video playback speed">
-              {supportedRates.map((rate) => <button key={rate} type="button" aria-pressed={playbackSpeed === rate} onClick={() => onPlaybackSpeedChange?.(rate)} className={`rounded-md px-3 py-1.5 text-xs font-semibold tabular-nums transition active:scale-95 ${playbackSpeed === rate ? "bg-[#5B4AD8] text-white" : "text-[#717269] hover:bg-black/5 hover:text-[#24261F]"}`}>{rate}x</button>)}
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--lj-border)] bg-[var(--lj-surface-elevated)] p-3">
+            <span className="inline-flex items-center gap-2 text-sm font-medium text-[var(--lj-text-secondary)]"><Gauge size={16} />Playback speed</span>
+            <div className="ml-auto flex gap-1 rounded-lg bg-[var(--lj-surface-elevated)] p-1" role="group" aria-label="Video playback speed">
+              {supportedRates.map((rate) => <button key={rate} type="button" aria-pressed={playbackSpeed === rate} onClick={() => onPlaybackSpeedChange?.(rate)} className={`rounded-md px-3 py-1.5 text-xs font-semibold tabular-nums transition active:scale-95 ${playbackSpeed === rate ? "bg-[var(--lj-primary-deep)] text-white" : "text-[var(--lj-text-secondary)] hover:bg-black/5 hover:text-[var(--lj-text)]"}`}>{rate}x</button>)}
             </div>
           </div>
 
@@ -222,7 +222,7 @@ export default function VideoPlayerModal({
               className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition ${
                 video.completed
                   ? "cursor-not-allowed border border-[#3EE0A0]/35 bg-[#3EE0A0]/10 text-[#24724E]"
-                  : "bg-[#5B4AD8] text-white hover:bg-[#4939C3]"
+                  : "bg-[var(--lj-primary-deep)] text-white hover:bg-[#4939C3]"
               }`}
             >
               <CheckCircle2 size={18} />
@@ -232,7 +232,7 @@ export default function VideoPlayerModal({
               href={watchUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-black/10 bg-[#F8F7F2] px-4 py-3 text-sm font-semibold text-[#24261F] transition hover:border-[#7C6FFF]/60 hover:bg-[#7C6FFF]/10"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--lj-border)] bg-[var(--lj-surface)] px-4 py-3 text-sm font-semibold text-[var(--lj-text)] transition hover:border-[#7C6FFF]/60 hover:bg-[#7C6FFF]/10"
             >
               Watch on YouTube
               <ExternalLink size={17} />

@@ -241,7 +241,7 @@ export default function CommandPalette() {
       }}
     >
       <div className="surface-card w-full max-w-2xl overflow-hidden rounded-2xl shadow-2xl shadow-black/50">
-        <div className="flex items-center gap-3 border-b border-black/10 px-4 py-3.5">
+        <div className="flex items-center gap-3 border-b border-[var(--lj-border)] px-4 py-3.5">
           <Search size={18} className="shrink-0 text-[#7C6FFF]" />
           <input
             ref={inputRef}
@@ -254,7 +254,7 @@ export default function CommandPalette() {
             onKeyDown={handleInputKeyDown}
             placeholder="Jump to pages, videos, tasks, cards, or notes..."
             aria-label="Search workspace"
-            className="w-full bg-transparent text-sm text-inherit outline-none placeholder:text-[#85867D]"
+            className="w-full bg-transparent text-sm text-inherit outline-none placeholder:text-[var(--lj-text-muted)]"
           />
           {query && (
             <button
@@ -265,7 +265,7 @@ export default function CommandPalette() {
                 inputRef.current?.focus();
               }}
               aria-label="Clear search"
-              className="rounded-md px-2 py-1 text-xs font-medium text-[#717269] transition hover:bg-[#7C6FFF]/10"
+              className="rounded-md px-2 py-1 text-xs font-medium text-[var(--lj-text-secondary)] transition hover:bg-[#7C6FFF]/10"
             >
               Clear
             </button>
@@ -274,7 +274,7 @@ export default function CommandPalette() {
             type="button"
             onClick={closePalette}
             aria-label="Close command palette"
-            className="surface-inset flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#717269] transition hover:border-[#7C6FFF]/45"
+            className="surface-inset flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[var(--lj-text-secondary)] transition hover:border-[#7C6FFF]/45"
           >
             <X size={15} />
           </button>
@@ -317,7 +317,7 @@ export default function CommandPalette() {
                       <p className="truncate text-sm font-semibold text-inherit">
                         {result.title}
                       </p>
-                      <p className="truncate text-xs text-[#717269]">
+                      <p className="truncate text-xs text-[var(--lj-text-secondary)]">
                         {result.subtitle}
                       </p>
                     </div>
@@ -340,14 +340,14 @@ export default function CommandPalette() {
               <p className="text-sm font-semibold text-inherit">
                 No matching items
               </p>
-              <p className="mt-1 text-xs text-[#717269]">
+              <p className="mt-1 text-xs text-[var(--lj-text-secondary)]">
                 Try searching for a page, video, study item, assignment, flashcard, or note.
               </p>
             </div>
           )}
         </div>
 
-        <div className="surface-inset flex flex-wrap items-center justify-between gap-2 border-x-0 border-b-0 px-4 py-2.5 text-[11px] text-[#717269]">
+        <div className="surface-inset flex flex-wrap items-center justify-between gap-2 border-x-0 border-b-0 px-4 py-2.5 text-[11px] text-[var(--lj-text-secondary)]">
           <div className="flex items-center gap-4">
             <span>↑↓ Navigate</span>
             <span>↵ Open</span>

@@ -1,5 +1,7 @@
 "use client";
 
+import { BrandArt } from "@/components/BrandAssets";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -485,7 +487,7 @@ export default function NotesVault() {
             <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
               Notes Vault
             </h1>
-            <p className="mt-1.5 text-sm text-[#717269]">
+            <p className="mt-1.5 text-sm text-[var(--lj-text-secondary)]">
               Write structured Markdown notes, link ideas with{" "}
               <code className="md-code rounded border px-1.5 py-0.5 font-mono text-xs">
                 [[Wiki-Links]]
@@ -495,6 +497,7 @@ export default function NotesVault() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <BrandArt name="notes" className="hidden w-28 lg:block" />
             {legacyQuickNotes.length > 0 && (
               <button
                 type="button"
@@ -508,7 +511,7 @@ export default function NotesVault() {
             <button
               type="button"
               onClick={() => handleCreateNote()}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#5B4AD8] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--lj-primary-deep)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
             >
               <Plus size={16} />
               New Note
@@ -523,7 +526,7 @@ export default function NotesVault() {
                 <h2 className="text-sm font-bold">
                   Saved Quick Notes Ready to Import
                 </h2>
-                <p className="text-xs text-[#717269]">
+                <p className="text-xs text-[var(--lj-text-secondary)]">
                   Non-destructive import: copies saved quick notes into the Vault
                   without removing existing saved quick notes.
                 </p>
@@ -532,7 +535,7 @@ export default function NotesVault() {
                 type="button"
                 aria-label="Close import helper"
                 onClick={() => setShowImportPanel(false)}
-                className="rounded-lg p-1 text-[#717269] transition hover:opacity-80"
+                className="rounded-lg p-1 text-[var(--lj-text-secondary)] transition hover:opacity-80"
               >
                 <X size={16} />
               </button>
@@ -555,7 +558,7 @@ export default function NotesVault() {
                         />
                         <span className="truncate">{item.subjectName}</span>
                       </p>
-                      <p className="mt-0.5 text-[11px] tabular-nums text-[#717269]">
+                      <p className="mt-0.5 text-[11px] tabular-nums text-[var(--lj-text-secondary)]">
                         {item.content.length} chars
                       </p>
                     </div>
@@ -581,14 +584,14 @@ export default function NotesVault() {
             <div className="relative">
               <Search
                 size={15}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#85867D]"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--lj-text-muted)]"
               />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Search notes, tags..."
-                className="surface-inset w-full rounded-xl py-2 pl-9 pr-3 text-sm outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+                className="surface-inset w-full rounded-xl py-2 pl-9 pr-3 text-sm outline-none transition placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]"
               />
             </div>
 
@@ -628,7 +631,7 @@ export default function NotesVault() {
                 aria-label="Toggle pinned notes filter"
                 onClick={() => setPinnedOnly((prev) => !prev)}
                 className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-semibold transition ${
-                  pinnedOnly ? "tone-amber" : "surface-inset text-[#717269]"
+                  pinnedOnly ? "tone-amber" : "surface-inset text-[var(--lj-text-secondary)]"
                 }`}
               >
                 <Pin size={13} />
@@ -666,7 +669,7 @@ export default function NotesVault() {
                     ? "No notes yet"
                     : "No notes match your filters"}
                 </p>
-                <p className="mt-1 text-[11px] text-[#717269]">
+                <p className="mt-1 text-[11px] text-[var(--lj-text-secondary)]">
                   {notes.length === 0
                     ? "Create a new Markdown note to start building your knowledge base."
                     : "Try clearing search or tag filters."}
@@ -701,20 +704,20 @@ export default function NotesVault() {
                       )}
                     </div>
                     <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
-                      <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-[#717269]">
+                      <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-[var(--lj-text-secondary)]">
                         <span
                           className="h-1.5 w-1.5 shrink-0 rounded-full"
                           style={{ backgroundColor: track.accentColor }}
                         />
                         <span className="truncate">{track.name}</span>
                       </span>
-                      <span className="shrink-0 tabular-nums text-[#85867D]">
+                      <span className="shrink-0 tabular-nums text-[var(--lj-text-muted)]">
                         {formatRelativeTime(note.updatedAt, nowMs)}
                       </span>
                     </div>
                     {note.chapterId && <span className="tone-violet mt-2 inline-flex rounded border px-1.5 py-0.5 text-[10px]">{getSubjectChapterOptions(note.subjectId, userSubjects).find((chapter) => chapter.id === note.chapterId)?.title || "Chapter"}</span>}
                     {note.content.trim() && (
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-[#717269]">
+                      <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-[var(--lj-text-secondary)]">
                         {note.content}
                       </p>
                     )}
@@ -743,7 +746,7 @@ export default function NotesVault() {
             <div className="surface-card flex min-h-[32rem] flex-col items-center justify-center rounded-2xl p-8 text-center">
               <BookMarked size={40} className="text-[#7C6FFF]" />
               <h2 className="mt-4 text-2xl font-bold">Select or create a note</h2>
-              <p className="mt-2 max-w-md text-sm leading-6 text-[#717269]">
+              <p className="mt-2 max-w-md text-sm leading-6 text-[var(--lj-text-secondary)]">
                 Organize lecture summaries, formulas, and concept maps with
                 Markdown and{" "}
                 <code className="md-code rounded border px-1.5 py-0.5 font-mono text-xs">
@@ -754,7 +757,7 @@ export default function NotesVault() {
               <button
                 type="button"
                 onClick={() => handleCreateNote()}
-                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#5B4AD8] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
+                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[var(--lj-primary-deep)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
               >
                 <Plus size={16} />
                 Create First Note
@@ -763,7 +766,7 @@ export default function NotesVault() {
           ) : (
             <div className="surface-card space-y-4 rounded-2xl p-5">
               {/* Top metadata & actions bar */}
-              <div className="flex flex-col gap-3 border-b border-black/10 pb-4">
+              <div className="flex flex-col gap-3 border-b border-[var(--lj-border)] pb-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <input
                     type="text"
@@ -786,8 +789,8 @@ export default function NotesVault() {
                         onClick={() => setViewMode("edit")}
                         className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                           viewMode === "edit"
-                            ? "bg-[#5B4AD8] text-white"
-                            : "text-[#717269] hover:opacity-80"
+                            ? "bg-[var(--lj-primary-deep)] text-white"
+                            : "text-[var(--lj-text-secondary)] hover:opacity-80"
                         }`}
                       >
                         <Edit3 size={13} />
@@ -798,8 +801,8 @@ export default function NotesVault() {
                         onClick={() => setViewMode("split")}
                         className={`hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition md:inline-flex ${
                           viewMode === "split"
-                            ? "bg-[#5B4AD8] text-white"
-                            : "text-[#717269] hover:opacity-80"
+                            ? "bg-[var(--lj-primary-deep)] text-white"
+                            : "text-[var(--lj-text-secondary)] hover:opacity-80"
                         }`}
                       >
                         <Columns2 size={13} />
@@ -810,8 +813,8 @@ export default function NotesVault() {
                         onClick={() => setViewMode("preview")}
                         className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                           viewMode === "preview"
-                            ? "bg-[#5B4AD8] text-white"
-                            : "text-[#717269] hover:opacity-80"
+                            ? "bg-[var(--lj-primary-deep)] text-white"
+                            : "text-[var(--lj-text-secondary)] hover:opacity-80"
                         }`}
                       >
                         <Eye size={13} />
@@ -871,7 +874,7 @@ export default function NotesVault() {
                       className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
                         activeNote.pinned
                           ? "tone-amber"
-                          : "surface-inset text-[#717269]"
+                          : "surface-inset text-[var(--lj-text-secondary)]"
                       }`}
                     >
                       <Pin size={13} />
@@ -912,7 +915,7 @@ export default function NotesVault() {
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="surface-inset rounded-lg px-2 py-1.5 text-xs text-[#717269]"
+                          className="surface-inset rounded-lg px-2 py-1.5 text-xs text-[var(--lj-text-secondary)]"
                         >
                           Cancel
                         </button>
@@ -922,7 +925,7 @@ export default function NotesVault() {
                         type="button"
                         aria-label="Delete note"
                         onClick={() => setConfirmDeleteId(activeNote.id)}
-                        className="surface-inset inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#717269] transition hover:border-[#FF7C7C]/50"
+                        className="surface-inset inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--lj-text-secondary)] transition hover:border-[#FF7C7C]/50"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -932,7 +935,7 @@ export default function NotesVault() {
 
                 {/* Tags bar */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  <Tag size={13} className="mr-1 text-[#85867D]" />
+                  <Tag size={13} className="mr-1 text-[var(--lj-text-muted)]" />
                   {activeNote.tags.map((tag) => (
                     <span
                       key={tag}
@@ -961,7 +964,7 @@ export default function NotesVault() {
                     }}
                     onBlur={handleAddTag}
                     placeholder="+ Add tag"
-                    className="surface-inset w-28 rounded-md px-2 py-0.5 text-[11px] outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+                    className="surface-inset w-28 rounded-md px-2 py-0.5 text-[11px] outline-none transition placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]"
                   />
                 </div>
               </div>
@@ -974,7 +977,7 @@ export default function NotesVault() {
               >
                 {(viewMode === "edit" || viewMode === "split") && (
                   <div className="flex flex-col">
-                    <div className="mb-1.5 flex items-center justify-between text-[11px] text-[#717269]">
+                    <div className="mb-1.5 flex items-center justify-between text-[11px] text-[var(--lj-text-secondary)]">
                       <span className="font-semibold uppercase tracking-wider">
                         Markdown Source
                       </span>
@@ -1004,14 +1007,14 @@ export default function NotesVault() {
                       onKeyUp={handleCaptureSelection}
                       onMouseUp={handleCaptureSelection}
                       placeholder="# Key Concepts&#10;&#10;Write your notes in Markdown. Link related notes using [[Other Note]]..."
-                      className="surface-inset min-h-[24rem] w-full flex-1 resize-y rounded-xl p-4 font-mono text-xs leading-6 outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+                      className="surface-inset min-h-[24rem] w-full flex-1 resize-y rounded-xl p-4 font-mono text-xs leading-6 outline-none transition placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]"
                     />
                   </div>
                 )}
 
                 {(viewMode === "preview" || viewMode === "split") && (
                   <div className="flex flex-col">
-                    <div className="mb-1.5 flex items-center justify-between text-[11px] text-[#717269]">
+                    <div className="mb-1.5 flex items-center justify-between text-[11px] text-[var(--lj-text-secondary)]">
                       <span className="font-semibold uppercase tracking-wider">
                         Rendered Preview
                       </span>
@@ -1036,13 +1039,13 @@ export default function NotesVault() {
                       Backlinks ({backlinks.length})
                     </h3>
                   </div>
-                  <span className="text-xs text-[#717269]">
+                  <span className="text-xs text-[var(--lj-text-secondary)]">
                     Notes linking to &ldquo;{activeNote.title || "Untitled Note"}&rdquo;
                   </span>
                 </div>
 
                 {backlinks.length === 0 ? (
-                  <p className="mt-2.5 text-xs text-[#717269]">
+                  <p className="mt-2.5 text-xs text-[var(--lj-text-secondary)]">
                     No other notes reference{" "}
                     <code className="md-code rounded px-1 py-0.5 font-mono">
                       [[{activeNote.title || activeNote.id}]]
@@ -1064,7 +1067,7 @@ export default function NotesVault() {
                             <p className="truncate text-xs font-semibold">
                               {linkNote.title}
                             </p>
-                            <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-[#717269]">
+                            <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-[var(--lj-text-secondary)]">
                               <span
                                 className="h-1.5 w-1.5 shrink-0 rounded-full"
                                 style={{ backgroundColor: linkTrack.accentColor }}
@@ -1074,7 +1077,7 @@ export default function NotesVault() {
                           </div>
                           <ArrowUpRight
                             size={14}
-                            className="shrink-0 text-[#85867D] transition group-hover:translate-x-0.5"
+                            className="shrink-0 text-[var(--lj-text-muted)] transition group-hover:translate-x-0.5"
                           />
                         </button>
                       );
@@ -1109,12 +1112,12 @@ export default function NotesVault() {
                 <h2 id="wikilink-create-title" className="text-lg font-bold">
                   Create linked note?
                 </h2>
-                <p className="text-xs text-[#717269]">
+                <p className="text-xs text-[var(--lj-text-secondary)]">
                   Unresolved wiki-link target
                 </p>
               </div>
             </div>
-            <p className="mt-4 text-sm leading-6 text-[#717269]">
+            <p className="mt-4 text-sm leading-6 text-[var(--lj-text-secondary)]">
               No note titled{" "}
               <span className="md-wikilink inline-block rounded border px-1.5 py-0.5 text-xs font-semibold">
                 [[{pendingWikiTarget}]]
@@ -1140,7 +1143,7 @@ export default function NotesVault() {
                     `# ${target}\n\n`
                   );
                 }}
-                className="rounded-lg bg-[#5B4AD8] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
+                className="rounded-lg bg-[var(--lj-primary-deep)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
               >
                 Create Note
               </button>

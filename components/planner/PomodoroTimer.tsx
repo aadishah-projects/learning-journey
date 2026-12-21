@@ -875,7 +875,7 @@ export default function PomodoroTimer() {
           : "max-h-[min(78vh,44rem)] overflow-y-auto shadow-2xl shadow-black/35"
       }`}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-black/10 pb-4">
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--lj-border)] pb-4">
         <div className="flex items-center gap-2.5">
           <div
             className={`flex h-9 w-9 items-center justify-center rounded-xl border ${modeMeta.toneClass}`}
@@ -888,7 +888,7 @@ export default function PomodoroTimer() {
           </div>
           <div>
             <h2 className="text-lg font-bold">Focus Timer</h2>
-            <p className="text-xs tabular-nums text-[#717269]">
+            <p className="text-xs tabular-nums text-[var(--lj-text-secondary)]">
               {todayStats.focusMinutes}m today · {todayStats.sessionCount} sessions
             </p>
           </div>
@@ -905,7 +905,7 @@ export default function PomodoroTimer() {
             type="button"
             onClick={() => setIsExpanded(false)}
             aria-label="Collapse focus timer"
-            className="surface-card flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#717269] transition hover:text-current"
+            className="surface-card flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--lj-text-secondary)] transition hover:text-current"
           >
             <ChevronDown size={18} />
           </button>
@@ -927,7 +927,7 @@ export default function PomodoroTimer() {
                 className={`rounded-lg px-2 py-2 text-xs font-semibold transition ${
                   active
                     ? `surface-card shadow-sm ${meta.toneClass}`
-                    : "text-[#717269] hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
+                    : "text-[var(--lj-text-secondary)] hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
                 }`}
               >
                 {meta.label}
@@ -967,12 +967,12 @@ export default function PomodoroTimer() {
               title={`Pomodoro ${idx + 1} of 4 before long break`}
               className={`h-2 w-6 rounded-full transition ${
                 idx < cycleSlot
-                  ? "bg-[#5B4AD8]"
+                  ? "bg-[var(--lj-primary-deep)]"
                   : "surface-card"
               }`}
             />
           ))}
-          <span className="ml-1 text-[11px] tabular-nums text-[#717269]">
+          <span className="ml-1 text-[11px] tabular-nums text-[var(--lj-text-secondary)]">
             {cycleSlot}/4 to long break
           </span>
         </div>
@@ -992,7 +992,7 @@ export default function PomodoroTimer() {
             <button
               type="button"
               onClick={handleStart}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#5B4AD8] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--lj-primary-deep)] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
             >
               <Play size={16} />
               {timerState.status === "paused" ? "Resume" : "Start"}
@@ -1034,7 +1034,7 @@ export default function PomodoroTimer() {
       {/* Presets & Custom Durations */}
       <div className="surface-inset mt-4 space-y-3 rounded-xl p-3.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[#717269]">Presets</span>
+          <span className="text-xs font-semibold text-[var(--lj-text-secondary)]">Presets</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -1043,7 +1043,7 @@ export default function PomodoroTimer() {
               className={`rounded-lg border px-2.5 py-1 text-xs font-semibold tabular-nums transition ${
                 timerState.focusMinutes === 25 && timerState.breakMinutes === 5
                   ? "tone-violet"
-                  : "surface-card text-[#717269]"
+                  : "surface-card text-[var(--lj-text-secondary)]"
               } disabled:cursor-not-allowed disabled:opacity-50`}
             >
               25/5
@@ -1055,7 +1055,7 @@ export default function PomodoroTimer() {
               className={`rounded-lg border px-2.5 py-1 text-xs font-semibold tabular-nums transition ${
                 timerState.focusMinutes === 50 && timerState.breakMinutes === 10
                   ? "tone-violet"
-                  : "surface-card text-[#717269]"
+                  : "surface-card text-[var(--lj-text-secondary)]"
               } disabled:cursor-not-allowed disabled:opacity-50`}
             >
               50/10
@@ -1065,7 +1065,7 @@ export default function PomodoroTimer() {
 
         <div className="grid grid-cols-3 gap-2">
           <label className="block">
-            <span className="mb-1 block text-[11px] text-[#717269]">
+            <span className="mb-1 block text-[11px] text-[var(--lj-text-secondary)]">
               Focus (1-180m)
             </span>
             <input
@@ -1084,7 +1084,7 @@ export default function PomodoroTimer() {
           </label>
 
           <label className="block">
-            <span className="mb-1 block text-[11px] text-[#717269]">
+            <span className="mb-1 block text-[11px] text-[var(--lj-text-secondary)]">
               Break (1-60m)
             </span>
             <input
@@ -1103,7 +1103,7 @@ export default function PomodoroTimer() {
           </label>
 
           <label className="block">
-            <span className="mb-1 block text-[11px] text-[#717269]">
+            <span className="mb-1 block text-[11px] text-[var(--lj-text-secondary)]">
               Long (1-90m)
             </span>
             <input
@@ -1126,7 +1126,7 @@ export default function PomodoroTimer() {
       {/* Category & Assignment Binding */}
       <div className="surface-inset mt-4 space-y-3 rounded-xl p-3.5">
         <div>
-          <label className="mb-1 block text-xs font-medium text-[#717269]">
+          <label className="mb-1 block text-xs font-medium text-[var(--lj-text-secondary)]">
             Category
           </label>
           <select
@@ -1145,7 +1145,7 @@ export default function PomodoroTimer() {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[#717269]">
+          <label className="mb-1 block text-xs font-medium text-[var(--lj-text-secondary)]">
             Linked Assignment (optional)
           </label>
           <select
@@ -1242,7 +1242,7 @@ export default function PomodoroTimer() {
           type="button"
           onClick={isRunning ? handlePause : handleStart}
           aria-label={isRunning ? "Pause focus timer" : timerState.status === "paused" ? "Resume focus timer" : "Start focus timer"}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#5B4AD8] text-white transition hover:bg-[#4939C3] active:scale-95"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--lj-primary-deep)] text-white transition hover:bg-[#4939C3] active:scale-95"
         >
           {isRunning ? <Pause size={16} /> : <Play size={16} fill="currentColor" />}
         </button>

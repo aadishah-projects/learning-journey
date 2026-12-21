@@ -22,6 +22,8 @@ import {
   LogOut,
   Menu,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Presentation,
   Search,
   Settings,
@@ -51,6 +53,7 @@ import { useUserSubjects } from "@/lib/useUserSubjects";
 import { openCommandPalette } from "./CommandPalette";
 import SettingsModal from "./SettingsModal";
 import PwaInstallButton from "./PwaInstallButton";
+import { BadgeArt, BrandLogo } from "./BrandAssets";
 
 const navItems = [
   { href: "/", label: "Dashboard", icon: Home },
@@ -88,6 +91,7 @@ export default function Sidebar() {
   const { authReady, signIn, signOut, user } = useAuth();
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [userName, setUserName] = useState("Aditya Kumar Shah");
   const [userSemester, setUserSemester] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
@@ -132,6 +136,7 @@ export default function Sidebar() {
   }, [pathname, showSettings, refreshSidebarStats]);
 
   useEffect(() => {
+    setCollapsed(window.localStorage.getItem("learning_journey_sidebar_collapsed") === "true");
     const savedTheme = window.localStorage.getItem("learning_journey_theme");
     if (savedTheme === "light" || savedTheme === "dark") {
       setTheme(savedTheme);
@@ -251,6 +256,9 @@ export default function Sidebar() {
 
   return (
     <>
+      <Link href="/" aria-label="Learning Journey dashboard" className="fixed left-16 top-4 z-40 flex h-11 items-center lg:hidden">
+        <BrandLogo variant="symbol" />
+      </Link>
       <button
         type="button"
         aria-label="Open navigation"
@@ -261,15 +269,34 @@ export default function Sidebar() {
         {isOpen ? <X size={21} /> : <Menu size={21} />}
       </button>
 
+      {collapsed && <aside className="sidebar-compact fixed left-0 top-0 z-30 hidden h-screen w-20 flex-col items-center gap-3 overflow-y-auto border-r border-[var(--lj-border)] bg-[var(--lj-surface)] py-5 lg:flex">
+        <Link href="/" aria-label="Learning Journey dashboard"><BrandLogo variant="symbol" /></Link>
+        <button type="button" aria-label="Expand sidebar" onClick={() => { setCollapsed(false); localStorage.setItem("learning_journey_sidebar_collapsed", "false"); }}
+          className="rounded-lg p-2 text-[var(--lj-text-secondary)] hover:bg-[var(--lj-surface-elevated)]"><PanelLeftOpen size={20} /></button>
+        <nav className="flex flex-col items-center gap-2">
+          {activeNavItems.map((item) => <Link key={item.href} href={item.href} title={item.label} aria-label={item.label}
+            data-guide-target={item.href === "/" ? "dashboard" : item.href === "/subjects" ? "subjects" : item.href === "/tutorial-playlists" ? "tutorials" : undefined}
+            className={`rounded-xl p-3 ${focusedSubjectId ? isFocusedNavItemActive(item.href) ? "tone-violet" : "" : isActive(item.href) ? "tone-violet" : ""}`}>
+            <item.icon size={20} />
+          </Link>)}
+          <button type="button" aria-label="Setup guide" title="Setup guide" data-guide-target="setup"
+            onClick={() => window.dispatchEvent(new Event("learning-open-onboarding"))} className="rounded-xl p-3 text-[var(--lj-text-secondary)]"><HelpCircle size={20} /></button>
+        </nav>
+      </aside>}
       <aside
-        className={`fixed left-0 top-0 z-30 flex h-screen w-72 flex-col overflow-y-auto border-r border-black/10 bg-[#FBFAF6]/95 px-5 py-5 shadow-2xl shadow-black/40 backdrop-blur-xl transition-transform duration-300 lg:translate-x-0 ${
+        className={`fixed left-0 top-0 z-30 flex h-screen w-72 flex-col overflow-y-auto border-r border-[var(--lj-border)] bg-[var(--lj-surface)]/95 px-5 py-5 shadow-2xl shadow-black/40 backdrop-blur-xl transition-transform duration-300 lg:translate-x-0 ${collapsed ? "lg:hidden" : ""} ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
+        <div className="mb-5 flex items-center justify-between gap-2">
+          <Link href="/" onClick={() => setIsOpen(false)} aria-label="Learning Journey dashboard"><BrandLogo /></Link>
+          <button type="button" aria-label="Collapse sidebar" onClick={() => { setCollapsed(true); localStorage.setItem("learning_journey_sidebar_collapsed", "true"); }}
+            className="hidden rounded-lg p-2 text-[var(--lj-text-secondary)] hover:bg-[var(--lj-surface-elevated)] lg:inline-flex"><PanelLeftClose size={19} /></button>
+        </div>
         <Link
           href={focusedSubjectId ? `/profile?subject=${encodeURIComponent(focusedSubjectId)}` : "/profile"}
           onClick={() => setIsOpen(false)}
-          className="block rounded-xl border border-black/10 bg-black/[0.02] p-3 transition hover:border-[#7C6FFF]/50"
+          className="block rounded-xl border border-[var(--lj-border)] bg-black/[0.02] p-3 transition hover:border-[#7C6FFF]/50"
         >
           <div className="flex items-center gap-3">
             {user?.photoURL ? (
@@ -285,10 +312,10 @@ export default function Sidebar() {
               </div>
             )}
             <div className="min-w-0">
-              <p className="truncate font-sans text-sm font-semibold leading-5 text-[#24261F]">
+              <p className="truncate font-sans text-sm font-semibold leading-5 text-[var(--lj-text)]">
                 {displayName}
               </p>
-              <p className="mt-0.5 truncate text-xs leading-4 text-[#717269]">
+              <p className="mt-0.5 truncate text-xs leading-4 text-[var(--lj-text-secondary)]">
                 {profileSubtitle}
               </p>
             </div>
@@ -301,22 +328,22 @@ export default function Sidebar() {
             setIsOpen(false);
             openCommandPalette();
           }}
-          className="mt-4 flex w-full items-center justify-between gap-2 rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm text-[#717269] transition hover:border-[#7C6FFF]/50 hover:text-[#24261F]"
+          className="mt-4 flex w-full items-center justify-between gap-2 rounded-xl border border-[var(--lj-border)] bg-[var(--lj-surface)] px-3 py-2.5 text-sm text-[var(--lj-text-secondary)] transition hover:border-[#7C6FFF]/50 hover:text-[var(--lj-text)]"
         >
           <span className="flex items-center gap-2">
             <Search size={15} className="text-[#7C6FFF]" />
             <span>Quick search...</span>
           </span>
-          <kbd className="rounded border border-black/10 bg-[#F5F3EC] px-1.5 py-0.5 font-sans text-[11px] font-semibold text-[#57584F]">
+          <kbd className="rounded border border-[var(--lj-border)] bg-[var(--lj-surface-elevated)] px-1.5 py-0.5 font-sans text-[11px] font-semibold text-[var(--lj-text-secondary)]">
             Ctrl+K
           </kbd>
         </button>
 
         {focusedSubject && (
           <div className="mt-4 rounded-xl border border-[#7C6FFF]/20 bg-[#7C6FFF]/[.07] px-3 py-3">
-            <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-[#77786F]">Subject portal</p>
-            <p className="mt-1 truncate text-sm font-semibold text-[#24261F]">{focusedSubject.name}</p>
-            <Link href="/" onClick={() => setIsOpen(false)} className="mt-2 inline-flex text-xs font-medium text-[#5140C8] hover:underline">Exit subject portal</Link>
+            <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-[var(--lj-text-secondary)]">Subject portal</p>
+            <p className="mt-1 truncate text-sm font-semibold text-[var(--lj-text)]">{focusedSubject.name}</p>
+            <Link href="/" onClick={() => setIsOpen(false)} className="mt-2 inline-flex text-xs font-medium text-[var(--lj-primary-text)] hover:underline">Exit subject portal</Link>
           </div>
         )}
 
@@ -355,13 +382,13 @@ export default function Sidebar() {
             ))}
         </nav>
 
-        <div className="mt-6 space-y-3 rounded-xl border border-black/10 bg-[#F5F3EC] p-4">
+        <div className="mt-6 space-y-3 rounded-xl border border-[var(--lj-border)] bg-[var(--lj-surface-elevated)] p-4">
           <div>
             <div className="mb-2 flex items-center justify-between gap-3">
-              <span className="text-xs uppercase tracking-[0.18em] text-[#717269]">
+              <span className="text-xs uppercase tracking-[0.18em] text-[var(--lj-text-secondary)]">
                 Overall XP
               </span>
-              <span className="text-sm font-semibold tabular-nums text-[#24261F]">
+              <span className="text-sm font-semibold tabular-nums text-[var(--lj-text)]">
                 {mounted ? overallProgress : 0}%
               </span>
             </div>
@@ -373,9 +400,9 @@ export default function Sidebar() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between rounded-lg border border-black/10 bg-white px-3 py-2">
-            <div className="flex items-center gap-2 text-sm text-[#57584F]">
-              <Flame size={16} className="text-[#8C621B]" />
+          <div className="flex items-center justify-between rounded-lg border border-[var(--lj-border)] bg-[var(--lj-surface)] px-3 py-2">
+            <div className="flex items-center gap-2 text-sm text-[var(--lj-text-secondary)]">
+              {streakCount >= 7 ? <BadgeArt name={streakCount >= 30 ? "streak_30" : "streak_7"} className="h-5 w-5" /> : <Flame size={16} className="text-[#8C621B]" />}
               <span>Current streak</span>
             </div>
             <span className="text-sm font-semibold tabular-nums text-[#8C621B]">
@@ -389,7 +416,7 @@ export default function Sidebar() {
               onClick={() => setIsOpen(false)}
               className="surface-card flex items-center justify-between rounded-lg px-2.5 py-2 text-xs transition hover:border-[#7C6FFF]/45"
             >
-              <span className="flex items-center gap-1.5 text-[#717269]">
+              <span className="flex items-center gap-1.5 text-[var(--lj-text-secondary)]">
                 <Timer size={13} className="text-[#7C6FFF]" />
                 <span>Focus</span>
               </span>
@@ -402,7 +429,7 @@ export default function Sidebar() {
               onClick={() => setIsOpen(false)}
               className="surface-card flex items-center justify-between rounded-lg px-2.5 py-2 text-xs transition hover:border-[#7C6FFF]/45"
             >
-              <span className="flex items-center gap-1.5 text-[#717269]">
+              <span className="flex items-center gap-1.5 text-[var(--lj-text-secondary)]">
                 <Layers size={13} className="text-[#7C6FFF]" />
                 <span>Due</span>
               </span>
@@ -413,13 +440,13 @@ export default function Sidebar() {
           </div>
         </div>
 
-        <div className="mt-auto border-t border-black/10 pt-4">
+        <div className="mt-auto border-t border-[var(--lj-border)] pt-4">
           <button
             type="button"
             role="switch"
             aria-checked={theme === "dark"}
             onClick={toggleTheme}
-            className="mb-2 flex w-full items-center justify-between rounded-xl border border-black/10 bg-white/70 px-3 py-3 text-sm font-medium text-[#57584F] transition hover:bg-white"
+            className="mb-2 flex w-full items-center justify-between rounded-xl border border-[var(--lj-border)] bg-white/70 px-3 py-3 text-sm font-medium text-[var(--lj-text-secondary)] transition hover:bg-[var(--lj-surface)]"
           >
             <span className="flex items-center gap-2">
               {theme === "dark" ? <Moon size={17} /> : <Sun size={17} />}
@@ -427,10 +454,10 @@ export default function Sidebar() {
             </span>
             <span
               className={`flex h-6 w-11 shrink-0 items-center rounded-full px-0.5 transition-colors ${
-                theme === "dark" ? "justify-end bg-[#5B4AD8]" : "justify-start bg-[#D4D2C9]"
+                theme === "dark" ? "justify-end bg-[var(--lj-primary-deep)]" : "justify-start bg-[#D4D2C9]"
               }`}
             >
-              <span className="h-5 w-5 rounded-full bg-white shadow-sm transition-transform" />
+              <span className="h-5 w-5 rounded-full bg-[var(--lj-surface)] shadow-sm transition-transform" />
             </span>
           </button>
           <div className="mb-2">
@@ -443,7 +470,7 @@ export default function Sidebar() {
               setIsOpen(false);
               window.dispatchEvent(new Event("learning-open-onboarding"));
             }}
-            className="mb-2 flex w-full items-center justify-center gap-2 rounded-lg border border-black/10 px-3 py-2.5 text-sm font-medium text-[#57584F] transition hover:bg-black/[0.03]"
+            className="mb-2 flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--lj-border)] px-3 py-2.5 text-sm font-medium text-[var(--lj-text-secondary)] transition hover:bg-black/[0.03]"
           >
             <HelpCircle size={16} />
             Setup guide
@@ -454,7 +481,7 @@ export default function Sidebar() {
               setShowSettings(true);
               setIsOpen(false);
             }}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-black/10 bg-black/[0.02] px-3 py-2.5 text-sm font-medium text-[#57584F] transition hover:border-[#7C6FFF]/60 hover:bg-[#7C6FFF]/10 hover:text-[#24261F]"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--lj-border)] bg-black/[0.02] px-3 py-2.5 text-sm font-medium text-[var(--lj-text-secondary)] transition hover:border-[#7C6FFF]/60 hover:bg-[#7C6FFF]/10 hover:text-[var(--lj-text)]"
           >
             <Settings size={16} />
             Settings and backup
@@ -490,7 +517,7 @@ export default function Sidebar() {
         />
       )}
 
-      <nav className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t border-black/10 bg-[#FBFAF6]/95 px-2 pb-3 pt-2 shadow-2xl shadow-black/40 backdrop-blur-xl lg:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t border-[var(--lj-border)] bg-[var(--lj-surface)]/95 px-2 pb-3 pt-2 shadow-2xl shadow-black/40 backdrop-blur-xl lg:hidden">
         {activeMobileItems.map((item) => (
           <MobileNavLink
             key={item.href}
@@ -538,8 +565,8 @@ function NavLink({
         compact ? "ml-5 py-2 text-xs" : "py-2.5 text-sm"
       } ${
         isActive
-          ? "bg-[#7C6FFF]/15 text-[#24261F] ring-1 ring-[#7C6FFF]/35"
-          : "text-[#717269] hover:bg-black/[0.03] hover:text-[#24261F]"
+          ? "bg-[#7C6FFF]/15 text-[var(--lj-text)] ring-1 ring-[#7C6FFF]/35"
+          : "text-[var(--lj-text-secondary)] hover:bg-black/[0.03] hover:text-[var(--lj-text)]"
       }`}
     >
       <span className="flex min-w-0 items-center gap-3">
@@ -549,7 +576,7 @@ function NavLink({
           } shrink-0 items-center justify-center rounded-lg border transition ${
             isActive
               ? "border-[#7C6FFF]/50 bg-[#7C6FFF]/20 text-[#5B4AD8]"
-              : "border-black/10 bg-[#F5F3EC] text-[#85867D] group-hover:border-black/15 group-hover:text-[#24261F]"
+              : "border-[var(--lj-border)] bg-[var(--lj-surface-elevated)] text-[var(--lj-text-muted)] group-hover:border-black/15 group-hover:text-[var(--lj-text)]"
           }`}
         >
           <Icon size={compact ? 15 : 18} />
@@ -571,12 +598,12 @@ function MobileNavLink({ href, isActive, label, Icon }: NavLinkProps) {
       href={href}
       data-guide-target={href === "/" ? "dashboard" : href === "/subjects" ? "subjects" : href === "/tutorial-playlists" ? "tutorials" : undefined}
       className={`flex flex-col items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-medium transition ${
-        isActive ? "text-[#24261F]" : "text-[#85867D]"
+        isActive ? "text-[var(--lj-text)]" : "text-[var(--lj-text-muted)]"
       }`}
     >
       <span
         className={`flex h-8 w-8 items-center justify-center rounded-lg ${
-          isActive ? "bg-[#7C6FFF]/20 text-[#5B4AD8]" : "text-[#85867D]"
+          isActive ? "bg-[#7C6FFF]/20 text-[#5B4AD8]" : "text-[var(--lj-text-muted)]"
         }`}
       >
         <Icon size={18} />

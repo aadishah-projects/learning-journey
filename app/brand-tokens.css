@@ -1,0 +1,80 @@
+/* Learning Journey — Brand Design System Tokens (Direction: Learning Path) */
+:root {
+  --lj-space-1: 0.25rem;
+  --lj-space-2: 0.5rem;
+  --lj-space-3: 0.75rem;
+  --lj-space-4: 1rem;
+  --lj-space-6: 1.5rem;
+  --lj-space-8: 2rem;
+  /* Dark-First Default Palette */
+  --lj-primary: #7C6FFF;
+  --lj-primary-deep: #5B4AD8;
+  --lj-primary-text: #A9A0FF;
+  --lj-accent-mint: #3EE0A0;
+
+  --lj-bg: #101210;
+  --lj-surface: #1D211D;
+  --lj-surface-elevated: #252A25;
+  --lj-border: #2F352F;
+
+  --lj-text: #EEEDE7;
+  --lj-text-secondary: #B8B7AF;
+  --lj-text-muted: #8B8A82;
+
+  /* Semantic Status */
+  --lj-success: #3EE0A0;
+  --lj-warning: #F2B84B;
+  --lj-error: #F26D6D;
+  --lj-info: #56B4F9;
+
+  /* Typography */
+  --lj-font-heading: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --lj-font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --lj-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Radii & Shadows */
+  --lj-radius-sm: 6px;
+  --lj-radius-md: 10px;
+  --lj-radius-lg: 14px;
+  --lj-radius-xl: 18px;
+  --lj-radius-2xl: 24px;
+  --lj-radius-3xl: 28px;
+  --lj-shadow-card: 0 4px 20px rgba(0, 0, 0, 0.32);
+
+  /* Motion */
+  --lj-ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
+  --lj-dur-fast: 160ms;
+  --lj-dur-base: 280ms;
+  --lj-dur-reveal: 640ms;
+}
+
+[data-theme="light"] {
+  --lj-primary: #5B4AD8;
+  --lj-primary-deep: #4838C2;
+  --lj-primary-text: #4838C2;
+  --lj-accent-mint: #18A974;
+
+  --lj-bg: #F7F7F5;
+  --lj-surface: #FFFFFF;
+  --lj-surface-elevated: #EFEFEB;
+  --lj-border: #DCDCD6;
+
+  --lj-text: #141614;
+  --lj-text-secondary: #484B47;
+  --lj-text-muted: #6B6E6A;
+  --lj-shadow-card: 0 4px 16px rgba(16, 18, 16, 0.06);
+}
+
+/* Optional Calm Motion Keyframes */
+@keyframes lj-path-draw {
+  from { stroke-dashoffset: 120; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes lj-node-pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes lj-flashcard-flip {
+  0% { transform: rotateY(0deg); }
+  100% { transform: rotateY(180deg); }
+}

@@ -31,6 +31,7 @@ import { useUserSubjects } from "@/lib/useUserSubjects";
 import { getPdfAttachment, removePdfAttachment, savePdfAttachment } from "@/lib/pdfAttachments";
 import { chapterId, getSubjectChapterOptions } from "@/lib/subjectChapters";
 import MarkdownRenderer from "@/components/notes/MarkdownRenderer";
+import { BrandArt } from "@/components/BrandAssets";
 
 type WorkspaceTab = "overview" | "syllabus" | "materials";
 type MaterialFilter = "pdf" | "slides" | "documents" | "media" | "links";
@@ -424,30 +425,31 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-7 pb-12">
-      <header className="border-b border-black/10 pb-6">
-        <Link href="/subjects" className="inline-flex items-center gap-2 text-sm font-medium text-[#717269] transition hover:text-[#5140C8]">
+      <header className="border-b border-[var(--lj-border)] pb-6">
+        <Link href="/subjects" className="inline-flex items-center gap-2 text-sm font-medium text-[var(--lj-text-secondary)] transition hover:text-[var(--lj-primary-text)]">
           <ArrowLeft size={16} /> All subjects
         </Link>
         <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <div className="flex items-center gap-3">
               <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: accent }} />
-              <span className="text-sm font-medium text-[#77786F]">Subject portal</span>
+              <span className="text-sm font-medium text-[var(--lj-text-secondary)]">Subject portal</span>
             </div>
-            <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#24261F] sm:text-5xl">{subject.name}</h1>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-[#717269]">
+            <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[var(--lj-text)] sm:text-5xl">{subject.name}</h1>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--lj-text-secondary)]">
               Your syllabus and study materials, gathered in one place.
             </p>
           </div>
+          <BrandArt name={activeTab === "materials" ? "materials" : "subjects"} className="hidden w-28 sm:block" />
           <button type="button" onClick={() => { setAddKind("link"); setAddOpen(true); }} className="inline-flex items-center justify-center gap-2 self-start rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-105 active:scale-[.98] sm:self-auto" style={{ backgroundColor: accent }}>
             <Plus size={17} /> Add materials
           </button>
         </div>
       </header>
 
-      <nav className="flex gap-1 overflow-x-auto border-b border-black/10" aria-label={`${subject.name} sections`}>
+      <nav className="flex gap-1 overflow-x-auto border-b border-[var(--lj-border)]" aria-label={`${subject.name} sections`}>
         {tabs.map((tab) => (
-          <button key={tab.id} type="button" onClick={() => changeTab(tab.id)} className={`relative shrink-0 px-4 py-3 text-sm font-medium transition ${activeTab === tab.id ? "text-[#24261F]" : "text-[#85867D] hover:text-[#57584F]"}`}>
+          <button key={tab.id} type="button" onClick={() => changeTab(tab.id)} className={`relative shrink-0 px-4 py-3 text-sm font-medium transition ${activeTab === tab.id ? "text-[var(--lj-text)]" : "text-[var(--lj-text-muted)] hover:text-[var(--lj-text-secondary)]"}`}>
             {tab.label}
             {activeTab === tab.id && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full" style={{ backgroundColor: accent }} />}
           </button>
@@ -459,55 +461,55 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
           <section>
             <div className="mb-4 flex items-end justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-semibold tracking-tight text-[#24261F]">Syllabus</h2>
-                <p className="mt-1 text-sm text-[#77786F]">Choose a topic to see its study materials.</p>
+                <h2 className="text-2xl font-semibold tracking-tight text-[var(--lj-text)]">Syllabus</h2>
+                <p className="mt-1 text-sm text-[var(--lj-text-secondary)]">Choose a topic to see its study materials.</p>
               </div>
-              {units.length > 0 && <button type="button" onClick={() => changeTab("syllabus")} className="shrink-0 text-sm font-semibold text-[#5140C8] hover:underline">Browse all</button>}
+              {units.length > 0 && <button type="button" onClick={() => changeTab("syllabus")} className="shrink-0 text-sm font-semibold text-[var(--lj-primary-text)] hover:underline">Browse all</button>}
             </div>
             {units.length ? <div className="space-y-3">
               {units.slice(0, 3).map((unit) => (
-                <section key={unit.unit} className="overflow-hidden rounded-2xl border border-black/10 bg-white">
-                  <h3 className="border-b border-black/[.06] px-5 py-4 text-sm font-semibold text-[#45463F]">{unit.unit}</h3>
+                <section key={unit.unit} className="overflow-hidden rounded-2xl border border-[var(--lj-border)] bg-[var(--lj-surface)]">
+                  <h3 className="border-b border-black/[.06] px-5 py-4 text-sm font-semibold text-[var(--lj-text)]">{unit.unit}</h3>
                   <ul className="divide-y divide-black/[.05]">
                     {unit.topics.slice(0, 4).map((topic) => {
                       const id = topicId(topic);
                       const count = resources.filter((resource) => resource.topicIds.includes(id)).length;
-                      return <li key={id}><button type="button" onClick={() => { changeTab("syllabus"); window.setTimeout(() => document.getElementById(`topic-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 50); }} className="flex w-full items-center justify-between gap-4 px-5 py-3 text-left text-sm text-[#57584F] transition hover:bg-[#F8F7F2]"><span>{topic}</span><span className="shrink-0 text-xs tabular-nums text-[#92938B]">{count || ""}</span></button></li>;
+                      return <li key={id}><button type="button" onClick={() => { changeTab("syllabus"); window.setTimeout(() => document.getElementById(`topic-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 50); }} className="flex w-full items-center justify-between gap-4 px-5 py-3 text-left text-sm text-[var(--lj-text-secondary)] transition hover:bg-[var(--lj-surface)]"><span>{topic}</span><span className="shrink-0 text-xs tabular-nums text-[var(--lj-text-muted)]">{count || ""}</span></button></li>;
                     })}
                   </ul>
                 </section>
               ))}
-              {units.length > 3 && <button type="button" onClick={() => changeTab("syllabus")} className="inline-flex items-center gap-2 px-1 py-2 text-sm font-semibold text-[#5140C8]">See {units.length - 3} more units <ArrowUpRight size={15} /></button>}
-            </div> : <div className="rounded-2xl border border-dashed border-black/15 bg-white/60 p-7 text-sm leading-6 text-[#77786F]">No syllabus has been added for this subject yet. You can still save links, videos and files here.</div>}
+              {units.length > 3 && <button type="button" onClick={() => changeTab("syllabus")} className="inline-flex items-center gap-2 px-1 py-2 text-sm font-semibold text-[var(--lj-primary-text)]">See {units.length - 3} more units <ArrowUpRight size={15} /></button>}
+            </div> : <div className="rounded-2xl border border-dashed border-black/15 bg-white/60 p-7 text-sm leading-6 text-[var(--lj-text-secondary)]">No syllabus has been added for this subject yet. You can still save links, videos and files here.</div>}
           </section>
 
           <aside className="space-y-6">
-            <section className="rounded-2xl border border-black/10 bg-white p-5">
+            <section className="rounded-2xl border border-[var(--lj-border)] bg-[var(--lj-surface)] p-5">
               <div className="flex items-start justify-between gap-4">
-                <div><h2 className="text-lg font-semibold text-[#24261F]">Subject inbox</h2><p className="mt-1 text-sm leading-5 text-[#77786F]">Materials you haven’t linked to a topic yet.</p></div>
+                <div><h2 className="text-lg font-semibold text-[var(--lj-text)]">Subject inbox</h2><p className="mt-1 text-sm leading-5 text-[var(--lj-text-secondary)]">Materials you haven’t linked to a topic yet.</p></div>
                 <FolderOpen size={19} className="mt-1 shrink-0" style={{ color: accent }} />
               </div>
-              <p className="mt-6 text-3xl font-semibold tabular-nums text-[#24261F]">{inboxCount}</p>
-              <button type="button" onClick={() => { changeTab("materials"); setSearch(""); }} className="mt-3 text-sm font-semibold text-[#5140C8] hover:underline">Review materials</button>
+              <p className="mt-6 text-3xl font-semibold tabular-nums text-[var(--lj-text)]">{inboxCount}</p>
+              <button type="button" onClick={() => { changeTab("materials"); setSearch(""); }} className="mt-3 text-sm font-semibold text-[var(--lj-primary-text)] hover:underline">Review materials</button>
             </section>
 
-            <section className="rounded-2xl border border-black/10 bg-[#F5F3EC] p-5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#45463F]"><BookOpen size={16} style={{ color: accent }} /> Quick start</div>
-              <p className="mt-3 text-sm leading-6 text-[#717269]">Drop in a pile of slides or save a video now. You can organize each item by topic later.</p>
-              <button type="button" onClick={() => { setAddKind("file"); setAddOpen(true); }} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2.5 text-sm font-semibold text-[#57584F] transition hover:text-[#5140C8]"><Upload size={15} /> Upload files</button>
+            <section className="rounded-2xl border border-[var(--lj-border)] bg-[var(--lj-surface-elevated)] p-5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--lj-text)]"><BookOpen size={16} style={{ color: accent }} /> Quick start</div>
+              <p className="mt-3 text-sm leading-6 text-[var(--lj-text-secondary)]">Drop in a pile of slides or save a video now. You can organize each item by topic later.</p>
+              <button type="button" onClick={() => { setAddKind("file"); setAddOpen(true); }} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[var(--lj-surface)] px-3 py-2.5 text-sm font-semibold text-[var(--lj-text-secondary)] transition hover:text-[var(--lj-primary-text)]"><Upload size={15} /> Upload files</button>
             </section>
 
-            {subjectId === "deep-learning" && <section className="rounded-2xl border border-black/10 bg-white p-5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#45463F]"><Play size={15} style={{ color: accent }} /> Guided course</div>
-              <p className="mt-2 text-sm leading-6 text-[#77786F]">Continue the original day-by-day video path and progress tracking.</p>
-              <Link href="/deep-learning?subject=deep-learning" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-[#5140C8]">Open Deep Learning course <ArrowUpRight size={15} /></Link>
+            {subjectId === "deep-learning" && <section className="rounded-2xl border border-[var(--lj-border)] bg-[var(--lj-surface)] p-5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--lj-text)]"><Play size={15} style={{ color: accent }} /> Guided course</div>
+              <p className="mt-2 text-sm leading-6 text-[var(--lj-text-secondary)]">Continue the original day-by-day video path and progress tracking.</p>
+              <Link href="/deep-learning?subject=deep-learning" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-[var(--lj-primary-text)]">Open Deep Learning course <ArrowUpRight size={15} /></Link>
             </section>}
 
             <section>
-              <h2 className="mb-3 text-sm font-semibold text-[#45463F]">Recently added</h2>
+              <h2 className="mb-3 text-sm font-semibold text-[var(--lj-text)]">Recently added</h2>
               {!ready ? <LoadingLine /> : resources.length ? <div className="space-y-1">
                 {resources.slice(0, 4).map((resource) => <ResourceRow key={resource.id} resource={resource} topicNameById={topicNameById} onOpen={() => void openResource(resource)} onDelete={() => void deleteResource(resource)} />)}
-              </div> : <p className="rounded-xl border border-dashed border-black/15 px-4 py-5 text-sm text-[#85867D]">Your saved links, videos and files will show here.</p>}
+              </div> : <p className="rounded-xl border border-dashed border-black/15 px-4 py-5 text-sm text-[var(--lj-text-muted)]">Your saved links, videos and files will show here.</p>}
             </section>
           </aside>
         </div>
@@ -515,51 +517,51 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
 
       {activeTab === "syllabus" && (
         <section className="space-y-4">
-          {subject.syllabusUrl && <section className="overflow-hidden rounded-2xl border border-black/10 bg-white">
+          {subject.syllabusUrl && <section className="overflow-hidden rounded-2xl border border-[var(--lj-border)] bg-[var(--lj-surface)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[.06] px-5 py-4">
-              <div><h2 className="font-semibold text-[#45463F]">Official course syllabus</h2><p className="mt-1 text-xs text-[#77786F]">{subject.courseCode ? `${subject.courseCode} · ` : ""}{subject.name}</p></div>
-              <a href={subject.syllabusUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-black/10 px-3 py-2 text-xs font-semibold text-[#57584F] transition hover:bg-black/[.03]"><Download size={14} /> Open or download PDF</a>
+              <div><h2 className="font-semibold text-[var(--lj-text)]">Official course syllabus</h2><p className="mt-1 text-xs text-[var(--lj-text-secondary)]">{subject.courseCode ? `${subject.courseCode} · ` : ""}{subject.name}</p></div>
+              <a href={subject.syllabusUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-[var(--lj-border)] px-3 py-2 text-xs font-semibold text-[var(--lj-text-secondary)] transition hover:bg-black/[.03]"><Download size={14} /> Open or download PDF</a>
             </div>
             <iframe title={`${subject.name} official syllabus PDF`} src={subject.syllabusUrl} className="h-[min(72vh,850px)] w-full bg-[#20211D]" />
           </section>}
-          <div className="flex flex-col gap-4 border-b border-black/10 pb-4 sm:flex-row sm:items-end sm:justify-between">
-            <div><h2 className="text-2xl font-semibold tracking-tight text-[#24261F]">Syllabus chapters</h2><p className="mt-1 text-sm text-[#77786F]">Add your own chapter labels and attach study materials to them.</p></div>
+          <div className="flex flex-col gap-4 border-b border-[var(--lj-border)] pb-4 sm:flex-row sm:items-end sm:justify-between">
+            <div><h2 className="text-2xl font-semibold tracking-tight text-[var(--lj-text)]">Syllabus chapters</h2><p className="mt-1 text-sm text-[var(--lj-text-secondary)]">Add your own chapter labels and attach study materials to them.</p></div>
             <form onSubmit={addChapter} className="flex w-full gap-2 sm:max-w-md">
-              <input value={chapterDraft} onChange={(event) => setChapterDraft(event.target.value)} placeholder="Add a chapter" aria-label="New chapter name" maxLength={120} className="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 text-sm outline-none focus:border-[#7C6FFF]" />
-              <button type="submit" disabled={!chapterDraft.trim()} className="rounded-lg bg-[#5B4AD8] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[#4939C3] disabled:opacity-45">Add chapter</button>
+              <input value={chapterDraft} onChange={(event) => setChapterDraft(event.target.value)} placeholder="Add a chapter" aria-label="New chapter name" maxLength={120} className="min-w-0 flex-1 rounded-lg border border-[var(--lj-border)] bg-[var(--lj-surface)] px-3 py-2 text-sm outline-none focus:border-[#7C6FFF]" />
+              <button type="submit" disabled={!chapterDraft.trim()} className="rounded-lg bg-[var(--lj-primary-deep)] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[#4939C3] disabled:opacity-45">Add chapter</button>
             </form>
           </div>
           {units.length ? units.map((unit) => (
-            <section key={unit.unit} className="overflow-hidden rounded-2xl border border-black/10 bg-white">
-              <h3 className="border-b border-black/[.06] px-5 py-4 font-semibold text-[#45463F]">{unit.unit}</h3>
+            <section key={unit.unit} className="overflow-hidden rounded-2xl border border-[var(--lj-border)] bg-[var(--lj-surface)]">
+              <h3 className="border-b border-black/[.06] px-5 py-4 font-semibold text-[var(--lj-text)]">{unit.unit}</h3>
               <ul className="divide-y divide-black/[.05]">
                 {unit.topics.map((topic) => {
                   const id = topicId(topic);
                   const linked = resources.filter((resource) => resource.topicIds.includes(id));
                   return <li id={`topic-${id}`} key={id} className="scroll-mt-8 px-5 py-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <span className="text-sm leading-6 text-[#45463F]">{topic}</span>
-                      <button type="button" onClick={() => { setTopicSelection(id); setAddKind("link"); setAddOpen(true); }} className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#5140C8] transition hover:bg-[#F2F0FF]"><Plus size={13} /> Add material</button>
+                      <span className="text-sm leading-6 text-[var(--lj-text)]">{topic}</span>
+                      <button type="button" onClick={() => { setTopicSelection(id); setAddKind("link"); setAddOpen(true); }} className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--lj-primary-text)] transition hover:bg-[#F2F0FF]"><Plus size={13} /> Add material</button>
                     </div>
-                    {linked.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{linked.map((resource) => <button key={resource.id} type="button" onClick={() => void openResource(resource)} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-black/[.08] bg-[#FBFAF6] px-3 py-2 text-left text-xs font-medium text-[#57584F] hover:border-black/20"><ResourceIcon type={resource.type} /><span className="truncate">{resource.title}</span></button>)}</div>}
+                    {linked.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{linked.map((resource) => <button key={resource.id} type="button" onClick={() => void openResource(resource)} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-black/[.08] bg-[var(--lj-surface)] px-3 py-2 text-left text-xs font-medium text-[var(--lj-text-secondary)] hover:border-black/20"><ResourceIcon type={resource.type} /><span className="truncate">{resource.title}</span></button>)}</div>}
                   </li>;
                 })}
               </ul>
             </section>
-          )) : !subject.syllabusUrl && <div className="rounded-2xl border border-dashed border-black/15 bg-white/60 p-7 text-sm text-[#77786F]">This subject has no syllabus yet. Add materials to its inbox while you gather the course outline.</div>}
+          )) : !subject.syllabusUrl && <div className="rounded-2xl border border-dashed border-black/15 bg-white/60 p-7 text-sm text-[var(--lj-text-secondary)]">This subject has no syllabus yet. Add materials to its inbox while you gather the course outline.</div>}
         </section>
       )}
 
       {activeTab === "materials" && (
         <section className="space-y-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div><h2 className="text-2xl font-semibold tracking-tight text-[#24261F]">{materialFilterLabel(searchParams.get("type"))}</h2><p className="mt-1 text-sm text-[#77786F]">PDFs and PowerPoint files have separate shelves. Filter any shelf by lesson.</p></div>
+            <div><h2 className="text-2xl font-semibold tracking-tight text-[var(--lj-text)]">{materialFilterLabel(searchParams.get("type"))}</h2><p className="mt-1 text-sm text-[var(--lj-text-secondary)]">PDFs and PowerPoint files have separate shelves. Filter any shelf by lesson.</p></div>
             <div className="grid w-full gap-2 sm:max-w-lg sm:grid-cols-[minmax(0,1fr)_minmax(9rem,.7fr)]">
-              <label className="relative block"><span className="sr-only">Search materials</span><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#85867D]" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search title or lesson" className="w-full rounded-xl border border-black/10 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#7C6FFF]" /></label>
-              <label className="relative block"><span className="sr-only">Filter by lesson</span><select value={lessonFilter} onChange={(event) => setLessonFilter(event.target.value)} className="w-full appearance-none rounded-xl border border-black/10 bg-white px-3 py-2.5 pr-9 text-sm outline-none focus:border-[#7C6FFF]"><option value="">All lessons</option>{lessonOptions.map((lesson) => <option key={lesson} value={lesson}>{lesson}</option>)}</select><ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#85867D]" /></label>
+              <label className="relative block"><span className="sr-only">Search materials</span><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--lj-text-muted)]" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search title or lesson" className="w-full rounded-xl border border-[var(--lj-border)] bg-[var(--lj-surface)] py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#7C6FFF]" /></label>
+              <label className="relative block"><span className="sr-only">Filter by lesson</span><select value={lessonFilter} onChange={(event) => setLessonFilter(event.target.value)} className="w-full appearance-none rounded-xl border border-[var(--lj-border)] bg-[var(--lj-surface)] px-3 py-2.5 pr-9 text-sm outline-none focus:border-[#7C6FFF]"><option value="">All lessons</option>{lessonOptions.map((lesson) => <option key={lesson} value={lesson}>{lesson}</option>)}</select><ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--lj-text-muted)]" /></label>
             </div>
           </div>
-          {openedMaterial ? <section className="overflow-hidden rounded-2xl border border-black/10 bg-[#1D1E1B]">
+          {openedMaterial ? <section className="overflow-hidden rounded-2xl border border-[var(--lj-border)] bg-[#1D1E1B]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
               <div className="min-w-0"><p className="text-xs text-white/55">{materialKindLabel(openedMaterial.resource)}</p><h3 className="truncate text-sm font-semibold text-white">{openedMaterial.resource.title}</h3></div>
               <div className="flex shrink-0 items-center gap-2">
@@ -568,9 +570,9 @@ export default function SubjectWorkspace({ subjectId }: { subjectId: string }) {
               </div>
             </div>
             <MaterialContent resource={openedMaterial.resource} url={openedMaterial.url} />
-          </section> : !ready ? <div className="space-y-2"><LoadingLine /><LoadingLine /><LoadingLine /></div> : visibleResources.length ? <div className="divide-y divide-black/[.06] rounded-2xl border border-black/10 bg-white px-4 sm:px-5">
+          </section> : !ready ? <div className="space-y-2"><LoadingLine /><LoadingLine /><LoadingLine /></div> : visibleResources.length ? <div className="divide-y divide-black/[.06] rounded-2xl border border-[var(--lj-border)] bg-[var(--lj-surface)] px-4 sm:px-5">
             {visibleResources.map((resource) => <ResourceRow key={resource.id} resource={resource} topicNameById={topicNameById} onOpen={() => void openResource(resource)} onDelete={() => void deleteResource(resource)} />)}
-          </div> : <div className="rounded-2xl border border-dashed border-black/15 bg-white/60 px-6 py-14 text-center"><FolderOpen size={27} className="mx-auto text-[#85867D]" /><h3 className="mt-4 text-lg font-semibold text-[#24261F]">{search || lessonFilter ? "No matching materials" : "This shelf is empty"}</h3><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#77786F]">{search || lessonFilter ? "Try another lesson or search term." : "Save a video or link, or upload the PDFs and PowerPoints you need for this course."}</p><button type="button" onClick={() => { setAddKind("file"); setAddOpen(true); }} className="mt-5 inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white" style={{ backgroundColor: accent }}><Plus size={16} /> Upload materials</button></div>}
+          </div> : <div className="rounded-2xl border border-dashed border-black/15 bg-white/60 px-6 py-14 text-center"><FolderOpen size={27} className="mx-auto text-[var(--lj-text-muted)]" /><h3 className="mt-4 text-lg font-semibold text-[var(--lj-text)]">{search || lessonFilter ? "No matching materials" : "This shelf is empty"}</h3><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[var(--lj-text-secondary)]">{search || lessonFilter ? "Try another lesson or search term." : "Save a video or link, or upload the PDFs and PowerPoints you need for this course."}</p><button type="button" onClick={() => { setAddKind("file"); setAddOpen(true); }} className="mt-5 inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white" style={{ backgroundColor: accent }}><Plus size={16} /> Upload materials</button></div>}
         </section>
       )}
 
@@ -618,24 +620,24 @@ function AddMaterialsModal({
   onClose: () => void; onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
 }) {
   return <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-[#20211D]/55 p-4 backdrop-blur-sm" onMouseDown={onClose}>
-    <form onSubmit={onSubmit} onMouseDown={(event) => event.stopPropagation()} className="my-auto w-full max-w-lg rounded-3xl border border-black/10 bg-[#FBFAF6] p-5 shadow-2xl sm:p-7">
-      <div className="flex items-start justify-between gap-4"><div><h2 className="text-2xl font-semibold tracking-tight text-[#24261F]">Add materials</h2><p className="mt-1 text-sm text-[#77786F]">Tag a lesson, choose a syllabus topic, or both.</p></div><button type="button" aria-label="Close" disabled={saving} onClick={onClose} className="rounded-full p-2 text-[#77786F] hover:bg-black/5"><X size={19} /></button></div>
+    <form onSubmit={onSubmit} onMouseDown={(event) => event.stopPropagation()} className="my-auto w-full max-w-lg rounded-3xl border border-[var(--lj-border)] bg-[var(--lj-surface)] p-5 shadow-2xl sm:p-7">
+      <div className="flex items-start justify-between gap-4"><div><h2 className="text-2xl font-semibold tracking-tight text-[var(--lj-text)]">Add materials</h2><p className="mt-1 text-sm text-[var(--lj-text-secondary)]">Tag a lesson, choose a syllabus topic, or both.</p></div><button type="button" aria-label="Close" disabled={saving} onClick={onClose} className="rounded-full p-2 text-[var(--lj-text-secondary)] hover:bg-black/5"><X size={19} /></button></div>
       <div className="mt-6 grid grid-cols-2 rounded-xl border border-white/[.07] bg-[#151714] p-1">
         <button type="button" aria-pressed={kind === "link"} onClick={() => setKind("link")} className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C6FFF] ${kind === "link" ? "bg-[#30322D] text-[#F0EFE8] shadow-sm" : "text-[#9B9D94] hover:bg-white/[.04] hover:text-[#E3E2DA]"}`}><Link2 size={15} /> Link or video</button>
         <button type="button" aria-pressed={kind === "file"} onClick={() => setKind("file")} className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C6FFF] ${kind === "file" ? "bg-[#30322D] text-[#F0EFE8] shadow-sm" : "text-[#9B9D94] hover:bg-white/[.04] hover:text-[#E3E2DA]"}`}><Upload size={15} /> Files</button>
       </div>
       {kind === "link" ? <div className="mt-5 space-y-4">
-        <label className="block text-sm font-medium text-[#45463F]">Link<input autoFocus required type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="Paste a video, ChatGPT, AI or web link" className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm outline-none focus:border-[#7C6FFF]" /></label>
-        <label className="block text-sm font-medium text-[#45463F]">Title <span className="font-normal text-[#92938B]">(optional)</span><input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Use the title you’ll recognize" className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm outline-none focus:border-[#7C6FFF]" /></label>
+        <label className="block text-sm font-medium text-[var(--lj-text)]">Link<input autoFocus required type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="Paste a video, ChatGPT, AI or web link" className="mt-2 w-full rounded-xl border border-[var(--lj-border)] bg-[var(--lj-surface)] px-4 py-3 text-sm outline-none focus:border-[#7C6FFF]" /></label>
+        <label className="block text-sm font-medium text-[var(--lj-text)]">Title <span className="font-normal text-[var(--lj-text-muted)]">(optional)</span><input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Use the title you’ll recognize" className="mt-2 w-full rounded-xl border border-[var(--lj-border)] bg-[var(--lj-surface)] px-4 py-3 text-sm outline-none focus:border-[#7C6FFF]" /></label>
       </div> : <div className="mt-5">
-        <label className="flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-black/20 bg-white px-5 py-6 text-center transition hover:border-[#7C6FFF]/60 hover:bg-[#7C6FFF]/[.03]"><Upload size={22} className="text-[#77786F]" /><span className="mt-3 text-sm font-semibold text-[#45463F]">Choose multiple study files</span><span className="mt-1 text-xs leading-5 text-[#85867D]">PDFs, PowerPoints, notes, code, audio, video, images and more · up to 50 MB each</span><input multiple type="file" className="sr-only" onChange={(event) => setFiles(Array.from(event.target.files || []))} /></label>
-        {files.length > 0 && <div className="mt-3 rounded-xl border border-black/[.06] bg-white p-3"><p className="mb-2 text-xs font-semibold text-[#57584F]">{files.length} file{files.length === 1 ? "" : "s"} selected</p><div className="max-h-36 space-y-1 overflow-y-auto">{files.map((file, index) => <p key={`${file.name}:${file.size}:${file.lastModified}:${index}`} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-xs text-[#57584F]"><span className="truncate">{file.name}</span><span className="shrink-0 text-[#92938B]">{formatBytes(file.size)}</span></p>)}</div></div>}
+        <label className="flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-black/20 bg-[var(--lj-surface)] px-5 py-6 text-center transition hover:border-[#7C6FFF]/60 hover:bg-[#7C6FFF]/[.03]"><Upload size={22} className="text-[var(--lj-text-secondary)]" /><span className="mt-3 text-sm font-semibold text-[var(--lj-text)]">Choose multiple study files</span><span className="mt-1 text-xs leading-5 text-[var(--lj-text-muted)]">PDFs, PowerPoints, notes, code, audio, video, images and more · up to 50 MB each</span><input multiple type="file" className="sr-only" onChange={(event) => setFiles(Array.from(event.target.files || []))} /></label>
+        {files.length > 0 && <div className="mt-3 rounded-xl border border-black/[.06] bg-[var(--lj-surface)] p-3"><p className="mb-2 text-xs font-semibold text-[var(--lj-text-secondary)]">{files.length} file{files.length === 1 ? "" : "s"} selected</p><div className="max-h-36 space-y-1 overflow-y-auto">{files.map((file, index) => <p key={`${file.name}:${file.size}:${file.lastModified}:${index}`} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-xs text-[var(--lj-text-secondary)]"><span className="truncate">{file.name}</span><span className="shrink-0 text-[var(--lj-text-muted)]">{formatBytes(file.size)}</span></p>)}</div></div>}
       </div>}
-      <label className="mt-5 block text-sm font-medium text-[#45463F]">Syllabus topic <span className="font-normal text-[#92938B]">(optional)</span><span className="relative mt-2 block"><select value={topicSelection} onChange={(event) => setTopicSelection(event.target.value)} className="w-full appearance-none rounded-xl border border-black/10 bg-white px-4 py-3 pr-10 text-sm outline-none focus:border-[#7C6FFF]"><option value="">Leave in the subject inbox</option>{topics.map((topic) => <option key={topic.id} value={topic.id}>{topic.unit} · {topic.title}</option>)}</select><ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#85867D]" /></span></label>
-      <label className="mt-4 block text-sm font-medium text-[#45463F]">Lesson tag <span className="font-normal text-[#92938B]">(optional)</span><span className="relative mt-2 block"><select value={lessonSelection} onChange={(event) => setLessonSelection(event.target.value)} className="w-full appearance-none rounded-xl border border-black/10 bg-white px-4 py-3 pr-10 text-sm outline-none focus:border-[#7C6FFF]"><option value="">No lesson tag</option>{Array.from({ length: 20 }, (_, index) => `Lesson ${index + 1}`).map((lesson) => <option key={lesson} value={lesson}>{lesson}</option>)}<option value="custom">Add a custom lesson…</option></select><ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#85867D]" /></span></label>
-      {lessonSelection === "custom" && <label className="mt-2 block text-sm font-medium text-[#45463F]">Custom lesson name<input autoFocus value={customLesson} onChange={(event) => setCustomLesson(event.target.value)} maxLength={60} placeholder="For example, Lesson 21: Graph algorithms" className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm outline-none focus:border-[#7C6FFF]" /></label>}
-      {kind === "file" && files.length > 1 && <p className="mt-2 text-xs text-[#85867D]">The selected lesson and syllabus topic will be applied to all {files.length} files.</p>}
-      {workingLabel && <p className="mt-4 flex items-center gap-2 text-xs text-[#717269]"><LoaderCircle size={14} className="animate-spin" /> {workingLabel}</p>}
+      <label className="mt-5 block text-sm font-medium text-[var(--lj-text)]">Syllabus topic <span className="font-normal text-[var(--lj-text-muted)]">(optional)</span><span className="relative mt-2 block"><select value={topicSelection} onChange={(event) => setTopicSelection(event.target.value)} className="w-full appearance-none rounded-xl border border-[var(--lj-border)] bg-[var(--lj-surface)] px-4 py-3 pr-10 text-sm outline-none focus:border-[#7C6FFF]"><option value="">Leave in the subject inbox</option>{topics.map((topic) => <option key={topic.id} value={topic.id}>{topic.unit} · {topic.title}</option>)}</select><ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--lj-text-muted)]" /></span></label>
+      <label className="mt-4 block text-sm font-medium text-[var(--lj-text)]">Lesson tag <span className="font-normal text-[var(--lj-text-muted)]">(optional)</span><span className="relative mt-2 block"><select value={lessonSelection} onChange={(event) => setLessonSelection(event.target.value)} className="w-full appearance-none rounded-xl border border-[var(--lj-border)] bg-[var(--lj-surface)] px-4 py-3 pr-10 text-sm outline-none focus:border-[#7C6FFF]"><option value="">No lesson tag</option>{Array.from({ length: 20 }, (_, index) => `Lesson ${index + 1}`).map((lesson) => <option key={lesson} value={lesson}>{lesson}</option>)}<option value="custom">Add a custom lesson…</option></select><ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--lj-text-muted)]" /></span></label>
+      {lessonSelection === "custom" && <label className="mt-2 block text-sm font-medium text-[var(--lj-text)]">Custom lesson name<input autoFocus value={customLesson} onChange={(event) => setCustomLesson(event.target.value)} maxLength={60} placeholder="For example, Lesson 21: Graph algorithms" className="mt-2 w-full rounded-xl border border-[var(--lj-border)] bg-[var(--lj-surface)] px-4 py-3 text-sm outline-none focus:border-[#7C6FFF]" /></label>}
+      {kind === "file" && files.length > 1 && <p className="mt-2 text-xs text-[var(--lj-text-muted)]">The selected lesson and syllabus topic will be applied to all {files.length} files.</p>}
+      {workingLabel && <p className="mt-4 flex items-center gap-2 text-xs text-[var(--lj-text-secondary)]"><LoaderCircle size={14} className="animate-spin" /> {workingLabel}</p>}
       <button type="submit" disabled={saving || (kind === "file" && files.length === 0) || (lessonSelection === "custom" && !customLesson.trim())} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white transition hover:brightness-105 disabled:cursor-wait disabled:opacity-60" style={{ backgroundColor: accent }}>{saving ? <LoaderCircle size={16} className="animate-spin" /> : <Check size={16} />}{saving ? "Adding materials…" : kind === "file" ? `Upload ${files.length || "files"}` : "Save to subject"}</button>
     </form>
   </div>;
@@ -647,18 +649,18 @@ function ResourceRow({ resource, topicNameById, onOpen, onDelete }: {
   const resourceTopics = resource.topicIds.map((id) => topicNameById.get(id)).filter(Boolean);
   const categoryLabel = resource.type === "youtube_video" ? "YouTube" : resource.type === "file" ? resourceCategory(resource) === "pdf" ? "PDF" : resourceCategory(resource) === "slides" ? "PowerPoint" : resource.file?.originalName : safeHost(resource.url);
   return <article className="flex items-center gap-3 py-3.5">
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F5F3EC] text-[#696A62]"><ResourceIcon type={resource.type} /></span>
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--lj-surface-elevated)] text-[#696A62]"><ResourceIcon type={resource.type} /></span>
     <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
-      <span className="block truncate text-sm font-semibold text-[#45463F] transition hover:text-[#5140C8]">{resource.title}</span>
-      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#85867D]">
+      <span className="block truncate text-sm font-semibold text-[var(--lj-text)] transition hover:text-[var(--lj-primary-text)]">{resource.title}</span>
+      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--lj-text-muted)]">
         <span>{categoryLabel}</span>
         <span aria-hidden="true">·</span><span>{resourceTopics.length ? resourceTopics.join(", ") : "Subject inbox"}</span>
-        {resource.tags.map((tag) => <span key={tag} className="rounded-full border border-[#7C6FFF]/20 bg-[#F2F0FF] px-2 py-0.5 font-medium text-[#5140C8]">{tag}</span>)}
+        {resource.tags.map((tag) => <span key={tag} className="rounded-full border border-[#7C6FFF]/20 bg-[#F2F0FF] px-2 py-0.5 font-medium text-[var(--lj-primary-text)]">{tag}</span>)}
         {resource.status === "uploading" && <span className="text-amber-700">Uploading</span>}
         {resource.status === "failed" && <span className="text-red-700">Upload failed</span>}
       </span>
     </button>
-    <button type="button" onClick={onOpen} aria-label={`Open ${resource.title}`} className="rounded-lg p-2 text-[#85867D] transition hover:bg-[#F1EFE8] hover:text-[#5140C8]">{resource.type === "youtube_video" ? <Play size={16} /> : resource.type === "file" ? <FileText size={17} /> : <ExternalLink size={16} />}</button>
+    <button type="button" onClick={onOpen} aria-label={`Open ${resource.title}`} className="rounded-lg p-2 text-[var(--lj-text-muted)] transition hover:bg-[#F1EFE8] hover:text-[var(--lj-primary-text)]">{resource.type === "youtube_video" ? <Play size={16} /> : resource.type === "file" ? <FileText size={17} /> : <ExternalLink size={16} />}</button>
     <button type="button" onClick={onDelete} aria-label={`Remove ${resource.title}`} className="rounded-lg p-2 text-[#A1A197] transition hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
   </article>;
 }
@@ -714,7 +716,7 @@ function materialKindLabel(resource: SubjectResource) {
 function MaterialContent({ resource, url }: { resource: SubjectResource; url: string }) {
   const extension = materialExtension(resource);
   const name = resource.file?.originalName || resource.title;
-  if (extension === "pdf") return <iframe src={url} title={resource.title} className="h-[72vh] min-h-[480px] w-full bg-white" />;
+  if (extension === "pdf") return <iframe src={url} title={resource.title} className="h-[72vh] min-h-[480px] w-full bg-[var(--lj-surface)]" />;
   if (extension === "pptx") return <PptxMaterialPreview url={url} />;
   if (["md", "markdown", "txt", "text", "csv", "tsv", "json", "xml", "yaml", "yml", "html", "htm", "py", "ipynb", "js", "jsx", "ts", "tsx", "java", "c", "cpp", "h", "css", "sql", "r", "tex", "bib", "log"].includes(extension)) {
     return <TextMaterialPreview url={url} markdown={extension === "md" || extension === "markdown"} />;
@@ -730,7 +732,7 @@ function MaterialContent({ resource, url }: { resource: SubjectResource; url: st
   return <div className="flex min-h-80 flex-col items-center justify-center gap-3 bg-[#151714] px-6 py-12 text-center text-white">
     <FileText size={32} className="text-white/50" />
     <p className="max-w-lg text-sm leading-6 text-white/75">{office ? "This format is stored with your subject. Download it to open it in PowerPoint, Word, Excel, or a compatible app." : "This file is stored with your subject. Download it to open with an app that supports this format."}</p>
-    <a href={url} download={name} target={url.startsWith("blob:") ? undefined : "_blank"} rel="noreferrer" className="mt-2 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#20211D]"><Download size={15} /> Download file</a>
+    <a href={url} download={name} target={url.startsWith("blob:") ? undefined : "_blank"} rel="noreferrer" className="mt-2 inline-flex items-center gap-2 rounded-xl bg-[var(--lj-surface)] px-4 py-2.5 text-sm font-semibold text-[#20211D]"><Download size={15} /> Download file</a>
   </div>;
 }
 

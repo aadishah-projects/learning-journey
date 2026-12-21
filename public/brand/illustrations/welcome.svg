@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220" fill="none">
+  <title>Welcome — Learning Journey</title>
+  <rect x="44" y="36" width="232" height="148" rx="16" fill="#1D211D" stroke="#2F352F" stroke-width="2"/>
+  <rect x="64" y="56" width="84" height="10" rx="5" fill="#2F352F"/>
+  <rect x="64" y="76" width="52" height="8" rx="4" fill="#262B26"/>
+  <path d="M84 152H128C136 152 142 146 142 138V114C142 106 148 100 156 100H218" stroke="#7C6FFF" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="84" cy="152" r="6" fill="#5B4AD8"/>
+  <circle cx="142" cy="126" r="6" fill="#7C6FFF"/>
+  <circle cx="222" cy="100" r="8" fill="#3EE0A0"/>
+  <rect x="192" y="130" width="64" height="34" rx="8" fill="#101210" stroke="#2F352F" stroke-width="1.5"/>
+  <rect x="204" y="142" width="40" height="6" rx="3" fill="#EEEDE7" opacity="0.7"/>
+  <rect x="204" y="152" width="24" height="5" rx="2.5" fill="#3EE0A0" opacity="0.8"/>
+</svg>

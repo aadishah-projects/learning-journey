@@ -6,6 +6,7 @@ import FlashcardDeckManager from "@/components/review/FlashcardDeckManager";
 import ReviewSession from "@/components/review/ReviewSession";
 import { getFlashcards, KEYS, setFlashcards } from "@/lib/storage";
 import type { Flashcard } from "@/lib/types";
+import { BrandArt } from "@/components/BrandAssets";
 
 export default function ReviewPage() {
   const searchParams = useSearchParams();
@@ -91,6 +92,7 @@ export default function ReviewPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
+      {mode === "deck" && <BrandArt name="flashcards" className="mb-3 ml-auto hidden w-28 sm:block" />}
       {mode === "session" ? (
         <ReviewSession
           initialQueue={sessionQueue}

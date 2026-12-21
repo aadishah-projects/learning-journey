@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <title>First Note</title>
+  <rect x="36" y="36" width="440" height="440" rx="112" fill="#1D211D" stroke="#7C6FFF" stroke-width="14"/>
+  <rect x="64" y="64" width="384" height="384" rx="88" stroke="#2F352F" stroke-width="4"/>
+  <rect x="164" y="140" width="184" height="232" rx="24" stroke="#7C6FFF" stroke-width="14"/>
+  <line x1="204" y1="204" x2="308" y2="204" stroke="#EEEDE7" stroke-width="14" stroke-linecap="round"/>
+  <line x1="204" y1="252" x2="292" y2="252" stroke="#EEEDE7" stroke-width="14" stroke-linecap="round" opacity="0.65"/>
+  <line x1="204" y1="300" x2="264" y2="300" stroke="#3EE0A0" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="388" cy="124" r="18" fill="#3EE0A0"/>
+</svg>

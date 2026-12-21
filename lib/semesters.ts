@@ -20,3 +20,17 @@ export function sameSemester(left: string | undefined, right: string | undefined
   if (leftNumber !== null && rightNumber !== null) return leftNumber === rightNumber;
   return Boolean(left?.trim() && right?.trim() && left.trim().toLowerCase() === right.trim().toLowerCase());
 }
+
+export function subjectInSemester(subject: { semester?: string }, semester: string): boolean {
+  return semester === "__unassigned__" || !semester
+    ? !subject.semester?.trim()
+    : sameSemester(subject.semester, semester);
+}
+
+export function availableSemesters(subjects: readonly { semester?: string }[], active: string): string[] {
+  const result: string[] = [];
+  for (const label of [active, ...subjects.map((subject) => subject.semester || "")]) {
+    if (label.trim() && !result.some((item) => sameSemester(item, label))) result.push(label.trim());
+  }
+  return result;
+}

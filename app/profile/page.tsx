@@ -31,13 +31,16 @@ import {
   SUBJECT_ACCENT_PALETTE,
   type SubjectTrack,
 } from "@/lib/types";
-import { useUserSubjects } from "@/lib/useUserSubjects";
-import { SEMESTERS, semesterNumber } from "@/lib/semesters";
+import { useUserSemester, useUserSubjects } from "@/lib/useUserSubjects";
+import { availableSemesters, sameSemester, SEMESTERS, semesterNumber, subjectInSemester } from "@/lib/semesters";
 import { getIoEComputerEngineeringCourses } from "@/lib/data/ioeComputerEngineering";
 
 export default function ProfilePage() {
   const { authReady, signIn, signOut, user } = useAuth();
   const { subjects, saveSubjects } = useUserSubjects();
+  const activeSemester = useUserSemester();
+  const [subjectView, setSubjectView] = useState<{ active: string; value: string } | null>(null);
+  const viewedSemester = subjectView?.active === activeSemester ? subjectView.value : activeSemester || "__unassigned__";
 
   const [mounted, setMounted] = useState(false);
   const [name, setName] = useState("");
@@ -64,9 +67,9 @@ export default function ProfilePage() {
   const loadProfileFields = useCallback(() => {
     const storedName = getStoredUserName();
     setName(storedName || user?.displayName || getUserName());
-    const currentSemester = getUserSemester() || "7th semester";
+    const currentSemester = getUserSemester();
     setSemester(currentSemester);
-    setSemesterChoice(SEMESTERS.find((option) => option === currentSemester.toLowerCase()) || "other");
+    setSemesterChoice(SEMESTERS.find((option) => option === currentSemester.toLowerCase()) || (currentSemester ? "other" : ""));
     setNewSubjectSemester(currentSemester);
     setTagline(getUserTagline());
   }, [user?.displayName]);
@@ -100,6 +103,8 @@ export default function ProfilePage() {
   const customSubjects = subjects.filter(
     (track) => track.id !== GENERAL_SUBJECT_TRACK.id
   );
+  const visibleSubjects = customSubjects.filter((track) => subjectInSemester(track, viewedSemester));
+  const semesterOptions = availableSemesters(customSubjects, activeSemester);
 
   const displayName =
     (mounted ? name.trim() : "") || user?.displayName || "Learner";
@@ -114,16 +119,17 @@ export default function ProfilePage() {
   const handleSaveProfile = (event: React.FormEvent) => {
     event.preventDefault();
     const trimmedName = name.trim() || user?.displayName || "Learner";
-    const selectedSemester = semester.trim() || (semesterChoice === "other" ? "Custom track" : "7th semester");
+    const selectedSemester = semester.trim();
     setUserName(trimmedName);
     setUserSemester(selectedSemester);
     setUserTagline(tagline.trim());
     setName(trimmedName);
     setSemester(selectedSemester);
-    setSemesterChoice(SEMESTERS.includes(selectedSemester.toLowerCase() as typeof SEMESTERS[number]) ? selectedSemester.toLowerCase() : "other");
+    setSemesterChoice(SEMESTERS.includes(selectedSemester.toLowerCase() as typeof SEMESTERS[number]) ? selectedSemester.toLowerCase() : selectedSemester ? "other" : "");
     setNewSubjectSemester(selectedSemester);
     const semesterIndex = semesterNumber(selectedSemester);
-    const courseTracks = semesterIndex ? getIoEComputerEngineeringCourses(semesterIndex) : [];
+    const hasSemester = customSubjects.some((subject) => sameSemester(subject.semester, selectedSemester));
+    const courseTracks = semesterIndex && !hasSemester && semesterChoice !== "other" ? getIoEComputerEngineeringCourses(semesterIndex) : [];
     const existingIds = new Set(subjects.map((subject) => subject.id));
     const newCourses = courseTracks.filter((course) => !existingIds.has(course.id));
     if (newCourses.length) {
@@ -166,7 +172,8 @@ export default function ProfilePage() {
     if (!trimmed) return;
 
     const duplicate = customSubjects.some(
-      (item) => item.name.toLowerCase() === trimmed.toLowerCase()
+      (item) => item.name.toLowerCase() === trimmed.toLowerCase() &&
+        (sameSemester(item.semester, newSubjectSemester) || (!item.semester && !newSubjectSemester.trim()))
     );
     if (duplicate) {
       window.showToast?.("That subject already exists", "INFO");
@@ -182,8 +189,8 @@ export default function ProfilePage() {
       name: trimmed.slice(0, 60),
       accentColor: newSubjectColor,
       kind: newSubjectKind,
-      ...(newSubjectSemester.trim() || semester.trim()
-        ? { semester: (newSubjectSemester.trim() || semester.trim()).slice(0, 40) }
+      ...(newSubjectSemester.trim()
+        ? { semester: newSubjectSemester.trim().slice(0, 40) }
         : {}),
     };
 
@@ -232,10 +239,11 @@ export default function ProfilePage() {
 
   const handleMoveSubject = (index: number, direction: -1 | 1) => {
     const target = index + direction;
-    if (target < 0 || target >= customSubjects.length) return;
+    if (target < 0 || target >= visibleSubjects.length) return;
     const next = [...customSubjects];
-    const [moved] = next.splice(index, 1);
-    next.splice(target, 0, moved);
+    const fromIndex = next.findIndex((subject) => subject.id === visibleSubjects[index].id);
+    const toIndex = next.findIndex((subject) => subject.id === visibleSubjects[target].id);
+    [next[fromIndex], next[toIndex]] = [next[toIndex], next[fromIndex]];
     saveSubjects([...next, GENERAL_SUBJECT_TRACK]);
   };
 
@@ -281,7 +289,7 @@ export default function ProfilePage() {
                   {user ? "Cloud synced" : "Local profile"}
                 </span>
               </div>
-              <p className="mt-1 truncate text-sm text-[#717269]">
+              <p className="mt-1 truncate text-sm text-[var(--lj-text-secondary)]">
                 {[semester.trim(), user?.email].filter(Boolean).join(" · ") ||
                   "Signed out — saved in this browser"}
               </p>
@@ -304,7 +312,7 @@ export default function ProfilePage() {
                 type="button"
                 disabled={!authReady || authBusy}
                 onClick={handleSignIn}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#5B4AD8] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4939C3] disabled:cursor-not-allowed disabled:opacity-55"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--lj-primary-deep)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4939C3] disabled:cursor-not-allowed disabled:opacity-55"
               >
                 <LogIn size={16} />
                 {authBusy ? "Opening Google..." : "Log in with Google"}
@@ -314,7 +322,7 @@ export default function ProfilePage() {
         </div>
 
         {!user && (
-          <p className="mt-4 border-t border-black/10 pt-4 text-xs leading-5 text-[#717269]">
+          <p className="mt-4 border-t border-[var(--lj-border)] pt-4 text-xs leading-5 text-[var(--lj-text-secondary)]">
             {authReady
               ? "Log in with Google to keep your own private profile, subjects, notes, planner, and flashcards synced across devices, or log out anytime to switch accounts."
               : "Firebase authentication is not configured in this environment, so your profile and subjects are saved locally in this browser."}
@@ -324,11 +332,10 @@ export default function ProfilePage() {
 
       {/* Custom Subjects */}
       <section className="surface-card rounded-2xl p-6 sm:p-7">
-        <div className="border-b border-black/10 pb-4">
+        <div className="border-b border-[var(--lj-border)] pb-4">
           <h2 className="text-xl font-bold">My Subjects</h2>
-          <p className="mt-1 text-sm text-[#717269]">
-            Organize your semester subjects and electives. Notes, flashcards,
-            chapters and materials stay attached to the subject you choose.
+          <p className="mt-1 text-sm text-[var(--lj-text-secondary)]">
+            View one semester at a time. Notes, flashcards, chapters and materials stay attached to each subject when you switch semesters.
           </p>
         </div>
 
@@ -341,12 +348,12 @@ export default function ProfilePage() {
               placeholder="Add a subject (e.g., Distributed Systems, Compiler Design)"
               aria-label="New subject name"
               maxLength={60}
-              className="surface-inset min-w-0 flex-1 rounded-xl px-3.5 py-2.5 text-sm outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+              className="surface-inset min-w-0 flex-1 rounded-xl px-3.5 py-2.5 text-sm outline-none transition placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]"
             />
             <button
               type="submit"
               disabled={!newSubjectName.trim()}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#5B4AD8] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4939C3] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--lj-primary-deep)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4939C3] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Plus size={16} />
               Add subject
@@ -369,12 +376,12 @@ export default function ProfilePage() {
               placeholder={newSubjectKind === "elective" ? "Semester (optional)" : "Semester (e.g. 6th semester)"}
               aria-label="Subject semester"
               maxLength={40}
-              className="surface-inset rounded-xl px-3.5 py-2.5 text-sm outline-none placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+              className="surface-inset rounded-xl px-3.5 py-2.5 text-sm outline-none placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]"
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-[#717269]">Color:</span>
+            <span className="text-xs font-medium text-[var(--lj-text-secondary)]">Color:</span>
             {SUBJECT_ACCENT_PALETTE.map((color) => {
               const selected = newSubjectColor === color;
               return (
@@ -398,14 +405,25 @@ export default function ProfilePage() {
           </div>
         </form>
 
+        <label className="mt-5 flex flex-wrap items-center gap-3 text-sm font-semibold">
+          View semester
+          <select value={viewedSemester} onChange={(event) => {
+            setSubjectView({ active: activeSemester, value: event.target.value });
+            setNewSubjectSemester(event.target.value === "__unassigned__" ? "" : event.target.value);
+            setEditingSubjectId(null);
+          }} className="surface-inset rounded-xl px-3 py-2 font-normal">
+            {semesterOptions.map((option) => <option key={option} value={option}>{option}{sameSemester(option, activeSemester) ? " · Current" : ""}</option>)}
+            <option value="__unassigned__">Unassigned subjects</option>
+          </select>
+        </label>
         <div className="mt-5 space-y-2">
-          {customSubjects.length === 0 && (
-            <div className="surface-inset rounded-xl border-dashed p-5 text-center text-sm text-[#717269]">
-              No custom subjects yet. Add your current semester courses above.
+          {visibleSubjects.length === 0 && (
+            <div className="surface-inset rounded-xl border-dashed p-5 text-center text-sm text-[var(--lj-text-secondary)]">
+              No subjects in this semester yet. Add courses above.
             </div>
           )}
 
-          {customSubjects.map((track, index) => {
+          {visibleSubjects.map((track, index) => {
             const isEditing = editingSubjectId === track.id;
 
             return (
@@ -436,7 +454,7 @@ export default function ProfilePage() {
                       <button
                         type="button"
                         onClick={() => commitEditSubject(track.id)}
-                        className="rounded-lg bg-[#5B4AD8] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4939C3]"
+                        className="rounded-lg bg-[var(--lj-primary-deep)] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4939C3]"
                       >
                         Save
                       </button>
@@ -444,7 +462,7 @@ export default function ProfilePage() {
                         type="button"
                         onClick={cancelEditSubject}
                         aria-label="Cancel edit"
-                        className="surface-card flex h-8 w-8 items-center justify-center rounded-lg text-[#717269]"
+                        className="surface-card flex h-8 w-8 items-center justify-center rounded-lg text-[var(--lj-text-secondary)]"
                       >
                         <X size={14} />
                       </button>
@@ -465,7 +483,7 @@ export default function ProfilePage() {
                         onChange={(event) => setEditingSemester(event.target.value)}
                         placeholder="Semester"
                         maxLength={40}
-                        className="surface-card w-40 rounded-lg px-2.5 py-1.5 text-xs outline-none placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+                        className="surface-card w-40 rounded-lg px-2.5 py-1.5 text-xs outline-none placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]"
                       />
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -503,7 +521,7 @@ export default function ProfilePage() {
                         {track.name}
                       </span>
                       <span className="tone-neutral rounded-full border px-2 py-0.5 text-[10px] font-medium">
-                        {track.kind === "elective" ? "Elective" : track.semester || semester || "Semester subject"}
+                        {track.kind === "elective" ? `Elective · ${track.semester || "Unassigned"}` : track.semester || "Unassigned"}
                       </span>
                     </div>
 
@@ -513,16 +531,16 @@ export default function ProfilePage() {
                         disabled={index === 0}
                         onClick={() => handleMoveSubject(index, -1)}
                         aria-label={`Move ${track.name} up`}
-                        className="surface-card flex h-8 w-8 items-center justify-center rounded-lg text-[#717269] transition hover:border-[#7C6FFF]/50 disabled:opacity-35"
+                        className="surface-card flex h-8 w-8 items-center justify-center rounded-lg text-[var(--lj-text-secondary)] transition hover:border-[#7C6FFF]/50 disabled:opacity-35"
                       >
                         <ArrowUp size={14} />
                       </button>
                       <button
                         type="button"
-                        disabled={index === customSubjects.length - 1}
+                        disabled={index === visibleSubjects.length - 1}
                         onClick={() => handleMoveSubject(index, 1)}
                         aria-label={`Move ${track.name} down`}
-                        className="surface-card flex h-8 w-8 items-center justify-center rounded-lg text-[#717269] transition hover:border-[#7C6FFF]/50 disabled:opacity-35"
+                        className="surface-card flex h-8 w-8 items-center justify-center rounded-lg text-[var(--lj-text-secondary)] transition hover:border-[#7C6FFF]/50 disabled:opacity-35"
                       >
                         <ArrowDown size={14} />
                       </button>
@@ -530,7 +548,7 @@ export default function ProfilePage() {
                         type="button"
                         onClick={() => startEditSubject(track)}
                         aria-label={`Edit ${track.name}`}
-                        className="surface-card flex h-8 w-8 items-center justify-center rounded-lg text-[#717269] transition hover:border-[#7C6FFF]/50"
+                        className="surface-card flex h-8 w-8 items-center justify-center rounded-lg text-[var(--lj-text-secondary)] transition hover:border-[#7C6FFF]/50"
                       >
                         <Edit3 size={14} />
                       </button>
@@ -538,7 +556,7 @@ export default function ProfilePage() {
                         type="button"
                         onClick={() => handleRemoveSubject(track)}
                         aria-label={`Remove ${track.name}`}
-                        className="surface-card flex h-8 w-8 items-center justify-center rounded-lg text-[#717269] transition hover:border-[#FF7C7C]/60"
+                        className="surface-card flex h-8 w-8 items-center justify-center rounded-lg text-[var(--lj-text-secondary)] transition hover:border-[#FF7C7C]/60"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -568,9 +586,9 @@ export default function ProfilePage() {
 
       {/* Profile Details */}
       <section className="surface-card rounded-2xl p-6 sm:p-7">
-        <div className="border-b border-black/10 pb-4">
+        <div className="border-b border-[var(--lj-border)] pb-4">
           <h2 className="text-xl font-bold">Profile Details</h2>
-          <p className="mt-1 text-sm text-[#717269]">
+          <p className="mt-1 text-sm text-[var(--lj-text-secondary)]">
             Personalize your name, semester, and study note shown on the
             dashboard.
           </p>
@@ -581,7 +599,7 @@ export default function ProfilePage() {
             <div>
               <label
                 htmlFor="profile-name"
-                className="mb-1.5 block text-xs font-medium text-[#717269]"
+                className="mb-1.5 block text-xs font-medium text-[var(--lj-text-secondary)]"
               >
                 Display name
               </label>
@@ -591,14 +609,14 @@ export default function ProfilePage() {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="Your name"
-                className="surface-inset w-full rounded-xl px-3.5 py-2.5 text-sm outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+                className="surface-inset w-full rounded-xl px-3.5 py-2.5 text-sm outline-none transition placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="profile-semester"
-                className="mb-1.5 block text-xs font-medium text-[#717269]"
+                className="mb-1.5 block text-xs font-medium text-[var(--lj-text-secondary)]"
               >
                 Semester / Track
               </label>
@@ -610,19 +628,20 @@ export default function ProfilePage() {
                   setSemesterChoice(value);
                   setSemester(value === "other" ? "" : value);
                 }}
-                className="surface-inset w-full rounded-xl px-3.5 py-2.5 text-sm outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+                className="surface-inset w-full rounded-xl px-3.5 py-2.5 text-sm outline-none transition placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]"
               >
+                <option value="">Choose semester</option>
                 {SEMESTERS.map((option) => <option key={option} value={option}>{option.replace(/^./, (letter) => letter.toUpperCase())}</option>)}
                 <option value="other">Other / custom track</option>
               </select>
-              <p className="mt-2 text-xs leading-5 text-[#85867D]">Saving a semester adds its official IOE Computer Engineering subjects with the syllabus PDF in each portal.</p>
+              <p className="mt-2 text-xs leading-5 text-[var(--lj-text-muted)]">Saving a semester adds its official IOE Computer Engineering subjects with the syllabus PDF in each portal.</p>
               {semesterChoice === "other" && <input
                 type="text"
                 value={semester}
                 onChange={(event) => setSemester(event.target.value)}
                 placeholder="Enter your track"
                 aria-label="Custom semester or track"
-                className="surface-inset mt-2 w-full rounded-xl px-3.5 py-2.5 text-sm outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+                className="surface-inset mt-2 w-full rounded-xl px-3.5 py-2.5 text-sm outline-none transition placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]"
               />}
             </div>
           </div>
@@ -630,7 +649,7 @@ export default function ProfilePage() {
           <div>
             <label
               htmlFor="profile-tagline"
-              className="mb-1.5 block text-xs font-medium text-[#717269]"
+              className="mb-1.5 block text-xs font-medium text-[var(--lj-text-secondary)]"
             >
               Tagline
             </label>
@@ -640,14 +659,14 @@ export default function ProfilePage() {
               value={tagline}
               onChange={(event) => setTagline(event.target.value)}
               placeholder="A short note shown under your dashboard greeting..."
-              className="surface-inset w-full resize-none rounded-xl px-3.5 py-2.5 text-sm outline-none transition placeholder:text-[#85867D] focus:border-[#7C6FFF]"
+              className="surface-inset w-full resize-none rounded-xl px-3.5 py-2.5 text-sm outline-none transition placeholder:text-[var(--lj-text-muted)] focus:border-[#7C6FFF]"
             />
           </div>
 
           <div className="flex justify-end">
             <button
               type="submit"
-              className="rounded-xl bg-[#5B4AD8] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
+              className="rounded-xl bg-[var(--lj-primary-deep)] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4939C3]"
             >
               Save profile
             </button>

@@ -66,7 +66,7 @@ export default function HomePlaylistImporter() {
       <button
         type="button"
         onClick={() => setImportOpen(true)}
-        className="inline-flex items-center justify-center gap-2 rounded-full border border-black/10 bg-white/80 px-4 py-3 text-sm font-semibold text-[#24261F] transition hover:border-[#8C621B]/40 hover:bg-[#F7F0E0] active:scale-95"
+        className="inline-flex items-center justify-center gap-2 rounded-full border border-[var(--lj-border)] bg-white/80 px-4 py-3 text-sm font-semibold text-[var(--lj-text)] transition hover:border-[#8C621B]/40 hover:bg-[#F7F0E0] active:scale-95"
       >
         <Plus size={17} />
         Add Tutorial Playlist
@@ -74,29 +74,29 @@ export default function HomePlaylistImporter() {
 
       {importOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-black/10 bg-white p-6 shadow-2xl shadow-black/40">
+          <div className="w-full max-w-md rounded-2xl border border-[var(--lj-border)] bg-[var(--lj-surface)] p-6 shadow-2xl shadow-black/40">
             <div className="mb-5 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-[#24261F]">
+              <h3 className="text-lg font-semibold text-[var(--lj-text)]">
                 Add tutorial playlist
               </h3>
               <button
                 type="button"
                 aria-label="Close playlist importer"
                 onClick={() => setImportOpen(false)}
-                className="text-[#717269] transition hover:text-[#24261F]"
+                className="text-[var(--lj-text-secondary)] transition hover:text-[var(--lj-text)]"
               >
                 <X size={21} />
               </button>
             </div>
-            <label className="block text-sm font-medium text-[#717269]">
+            <label className="block text-sm font-medium text-[var(--lj-text-secondary)]">
               YouTube Playlist URL
             </label>
-            <div className="mt-2 flex items-center gap-2 rounded-lg border border-black/10 bg-[#F8F7F2] px-3 py-2 focus-within:border-[#F5C775]/70">
-              <LinkIcon size={18} className="text-[#92938B]" />
+            <div className="mt-2 flex items-center gap-2 rounded-lg border border-[var(--lj-border)] bg-[var(--lj-surface)] px-3 py-2 focus-within:border-[#F5C775]/70">
+              <LinkIcon size={18} className="text-[var(--lj-text-muted)]" />
               <input
                 value={playlistUrl}
                 onChange={(event) => setPlaylistUrl(event.target.value)}
-                className="min-w-0 flex-1 bg-transparent text-sm text-[#24261F] outline-none placeholder:text-[#92938B]"
+                className="min-w-0 flex-1 bg-transparent text-sm text-[var(--lj-text)] outline-none placeholder:text-[var(--lj-text-muted)]"
                 placeholder="https://www.youtube.com/playlist?list=..."
               />
             </div>

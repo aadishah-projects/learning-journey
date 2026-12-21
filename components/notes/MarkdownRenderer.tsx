@@ -25,7 +25,7 @@ export default function MarkdownRenderer({
 }: MarkdownRendererProps) {
   if (!content.trim()) {
     return (
-      <p className={`text-sm italic text-[#85867D] ${className}`}>
+      <p className={`text-sm italic text-[var(--lj-text-muted)] ${className}`}>
         {emptyText}
       </p>
     );
@@ -60,7 +60,7 @@ function renderBlocks(
             return (
               <h1
                 key={key}
-                className="mt-4 border-b border-black/10 pb-2 text-2xl font-bold first:mt-0"
+                className="mt-4 border-b border-[var(--lj-border)] pb-2 text-2xl font-bold first:mt-0"
               >
                 {inline}
               </h1>
@@ -87,7 +87,7 @@ function renderBlocks(
             return (
               <h5
                 key={key}
-                className="mt-2 text-sm font-semibold uppercase tracking-wider text-[#717269] first:mt-0"
+                className="mt-2 text-sm font-semibold uppercase tracking-wider text-[var(--lj-text-secondary)] first:mt-0"
               >
                 {inline}
               </h5>
@@ -96,7 +96,7 @@ function renderBlocks(
             return (
               <h6
                 key={key}
-                className="mt-2 text-xs font-semibold uppercase tracking-widest text-[#85867D] first:mt-0"
+                className="mt-2 text-xs font-semibold uppercase tracking-widest text-[var(--lj-text-muted)] first:mt-0"
               >
                 {inline}
               </h6>
@@ -108,7 +108,7 @@ function renderBlocks(
         return (
           <div key={key} className="surface-card my-3 overflow-hidden rounded-xl">
             {block.lang && (
-              <div className="border-b border-black/10 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-[#717269]">
+              <div className="border-b border-[var(--lj-border)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--lj-text-secondary)]">
                 {block.lang}
               </div>
             )}
@@ -167,7 +167,7 @@ function renderBlocks(
                     ) : (
                       <Square
                         size={16}
-                        className="mt-1.5 shrink-0 text-[#85867D]"
+                        className="mt-1.5 shrink-0 text-[var(--lj-text-muted)]"
                         aria-label="Incomplete task"
                       />
                     )
@@ -176,7 +176,7 @@ function renderBlocks(
                   )}
                   <span
                     className={
-                      item.checked ? "text-[#85867D] line-through" : ""
+                      item.checked ? "text-[var(--lj-text-muted)] line-through" : ""
                     }
                   >
                     {renderInlineTokens(
@@ -213,7 +213,7 @@ function renderBlocks(
         return (
           <div key={key} className="surface-card my-3 overflow-x-auto rounded-xl">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-black/10">
+              <thead className="border-b border-[var(--lj-border)]">
                 <tr>
                   {block.headers.map((headerTokens, colIdx) => (
                     <th
@@ -252,7 +252,7 @@ function renderBlocks(
         );
 
       case "hr":
-        return <hr key={key} className="my-4 border-black/10" />;
+        return <hr key={key} className="my-4 border-[var(--lj-border)]" />;
 
       case "paragraph":
         return (
